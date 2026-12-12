@@ -36,6 +36,16 @@ python tools/check_glb_uv.py .local/uv-demo/uv-korrigiert.glb
 
 Beim ersten Export meldet der Prüfer zwei kollabierte UV-Dreiecke und beendet sich mit Code 1. Beim zweiten sind alle vier Dreiecke auf UV0 nutzbar und der Code ist 0. Unter Windows kannst du `blender` durch den Pfad zur `blender.exe` ersetzen. Der Prüfer untersucht Dreiecksflächen in einem ausgewählten UV-Kanal eines unkomprimierten GLB. Ein echter Unreal-Import und eine Aufnahme der Spielkamera ergänzen diesen technischen Test.
 
+## Mit Aufgabenverträgen arbeiten
+
+Jeder Fachagent bekommt einen abgegrenzten Auftrag. Ein Prüfagent analysiert das Ergebnis und kontrolliert die Verbesserung mit demselben Test. Vor großen Abweichungen entscheidet die Person. Die Agenten prüfen den Aufbau ohne Zwischenrender. Erst der vollständige, geprüfte Charakter wird gerendert.
+
+```sh
+python tools/contract.py init .local/luma.json Luma
+```
+
+Der [Aufgabenvertrag](docs/aufgabenvertrag.md) beschreibt Übergaben, Rückfragen und die Prüfung vor dem Renderstart. Das gilt auch für gefilterte Prompts. Die Zustimmung zum Teilen von Erfahrungen ist davon unabhängig.
+
 ## So lernt das Projekt aus der Community
 
 1. Nach einer Produktion schreibt der Artist oder Assistent eine übertragbare Beobachtung in einen lokalen Entwurf. Die Werkzeugkette liest die ausdrücklich angegebene JSON-Datei.
