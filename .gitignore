@@ -1,0 +1,14 @@
+.local/
+__pycache__/
+*.pyc
+.env
+.env.*
+Saved/
+Intermediate/
+DerivedDataCache/
+*.blend
+*.blend1
+*.fbx
+*.glb
+*.uasset
+*.umap

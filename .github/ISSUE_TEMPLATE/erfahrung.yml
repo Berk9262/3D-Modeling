@@ -1,0 +1,42 @@
+name: Erfahrung aus einer Produktion
+description: Eine Beobachtung aus Blender oder Unreal zur gemeinsamen Prüfung einreichen.
+title: "[Erfahrung] "
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Programme und Versionen
+      placeholder: "Blender …, Unreal Engine …, Importformat …"
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: Einsatzfall und sichtbares Problem
+      description: Welche Figureneigenschaft, welches Material oder welche Animation war betroffen?
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Ursache und Änderung
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Wiederholungstest und Ergebnis
+      description: Gib nachvollziehbare Schritte oder einen öffentlich teilbaren Vorher-Nachher-Vergleich an.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Grenzen der Übertragbarkeit
+  - type: checkboxes
+    id: sharing
+    attributes:
+      label: Öffentliche Freigabe
+      options:
+        - label: Ich darf diese Angaben und alle beigefügten Belege öffentlich teilen.
+          required: true

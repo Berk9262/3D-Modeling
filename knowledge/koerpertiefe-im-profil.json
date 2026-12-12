@@ -1,0 +1,12 @@
+{
+  "id": "koerpertiefe-im-profil",
+  "title": "Einen flachen Rumpf an zwei Höhen im Profil korrigieren",
+  "stage": "modell",
+  "versions": "Glimmflügel, Blender 5.3",
+  "context": "Eine Figur mit verdeckendem Flügelpaar und geneigtem Hinterleib hat eine passende Frontbreite.",
+  "symptom": "Der Rumpf wirkt im Profil flach, obwohl die Front stimmt. Flügel verdecken die Ursache.",
+  "fix": "Blende die Flügel aus. Vergleiche Vorder- und Hinterkante an zwei Höhen und ändere die Tiefen der Querschnitte. Positioniere die Beinansätze auf dem korrigierten Bauch.",
+  "check": "Vergleiche bei gleicher Kamera beide Profile und die Frontbreite an denselben Höhen. Prüfe alle sechs Beinansätze in drei Atemstellungen.",
+  "evidence": "Am Glimmflügel stieg die Profiltiefe auf Höhe 0,83 von 0,93 auf 1,22 Modelleinheiten. Die Breite blieb 1,03. Die Übereinstimmung der linken Silhouette stieg von 79,0 auf 86,6 Prozent und rechts von 79,1 auf 86,7 Prozent.",
+  "limits": "Die Zahlen gelten für diese Referenz und Kalibrierung. Bei anatomisch anderen Figuren die Höhen neu wählen. Die Profilkontur allein bewertet weder die Augen noch das Material."
+}

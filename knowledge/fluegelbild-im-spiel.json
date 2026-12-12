@@ -1,0 +1,12 @@
+{
+  "id": "fluegelbild-im-spiel",
+  "title": "Ausladende Flügel und Emitter im tatsächlichen Spielbild rahmen",
+  "stage": "vfx",
+  "versions": "Unreal Engine 5.8.4, Skeletal Mesh und Niagara",
+  "context": "Flügelspitzen und Funken oberhalb der Figur müssen aus einer festen Vorschaukamera lesbar sein.",
+  "symptom": "Der Editor konnte die Karte laden. In der ersten Spielaufnahme verdeckten sich Teile, und ein engerer Bildausschnitt schnitt Fühler und Füße ab.",
+  "fix": "Spielkamera und Seitenverhältnis am Spielbild ausrichten. Den PlayerStart außerhalb der Studioansicht platzieren. Die Emitter unabhängig vom Körper an die beiden oberen Flügelknochen hängen.",
+  "check": "Die gespeicherte Karte im Spielmodus öffnen. Ein Standbild bei der Zielauflösung prüfen und die Extrempose des Flügelschlags ansehen. Beide Flügelmuster, Fußkontakt, Fühlerspitzen und Abstand der Funken zum Bildrand kontrollieren.",
+  "evidence": "Das endgültige Spielbild bei 960 × 680 zeigte beide Flügelmuster, Füße und Fühler vollständig. Der native Editor bestätigte die Zuordnung der zwei Niagara-Emitter.",
+  "limits": "Die benötigte Brennweite hängt von Flügeltiefe, Perspektive, Pose und Seitenverhältnis ab."
+}
