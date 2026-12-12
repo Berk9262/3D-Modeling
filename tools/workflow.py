@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 
+import pipeline
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "Berk9262/3D-Modeling"
 STAGES = ("referenz", "modell", "uv", "material", "rig", "unreal", "vfx")
@@ -84,6 +86,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
     sub.add_parser("check")
+    pipeline.register(sub.add_parser("pipeline", help="Lokale Blender- und Mesh-Werkzeuge"), STAGES)
     sheet = sub.add_parser("sheet", help="Eine kopierbare Bildvorlage mit ihren benötigten Referenzen anzeigen")
     sheet.add_argument("nummer", choices=("01", "02", "03"))
     sheet.add_argument("--reihe", choices=SHEETS, default="figur")
@@ -99,6 +102,8 @@ def main():
         if name == "share":
             cmd.add_argument("--submit", action="store_true", help="Diesen Beitrag öffentlich als Issue senden")
     args = cli.parse_args()
+    if args.action == "pipeline":
+        return pipeline.run(args)
     if args.action == "sheet":
         name = SHEETS[args.reihe][int(args.nummer) - 1]
         print((ROOT / "prompts" / "sheets" / f"{name}.md").read_text(encoding="utf-8").rstrip())
@@ -136,6 +141,9 @@ def main():
             print(f"{card['stage']:8} {card['id']}  {card['title']}")
     else:
         print((ROOT / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[2].strip())
+        print("\n## Optionale Werkzeuge für diese Phase")
+        for entry in pipeline.plan(args.stage):
+            print("- " + entry)
         print("\n## Bestätigte Erfahrungen für diesen Auftrag")
         for card in selected:
             print("\n" + markdown(card))

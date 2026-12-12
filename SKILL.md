@@ -19,6 +19,10 @@ Beauftrage für jeden Schritt einen Fachagenten und einen unabhängigen Prüfage
 
 **Erst am Ende rendern.** Während des Aufbaus sind nur vorhandene Referenzen, Messungen, Drahtgitter, Solid-Ansicht und technische Tests zulässig. Keine Probe-, Zwischen-, Vorschau- oder Animationsrender, auch nicht im Hintergrund. Das gilt auch für Renderanweisungen in Beispielen und Wissenskarten. Die Lieferung beginnt erst, wenn alle beauftragten Bestandteile stehen und die erforderlichen Prüfungen bestanden sind.
 
+## Werkzeuge auswählen
+
+Nutze [die lokalen Werkzeugschritte](docs/werkzeuge.md) und `python tools/workflow.py pipeline plan` für die Auswahl. Protokolliere Einsatz, Prüfergebnis und begründete Auslassungen beim zugehörigen Auftrag. Verwende bei vorhandenen Gewichten, UVs oder Texturen ausschließlich den Prüfpfad am Export. Experimente zur Topologie und Abwicklung gehören auf separate Rohkopien. Vergleiche bei einer komprimierten Zweitfassung beide Rückimporte. Die Standarddatei bleibt erhalten. Die Werkzeuge ersetzen weder Nutzerentscheidungen noch Abnahme oder Spieltest.
+
 ## Produktionsschritte
 
 1. **Referenz und Ziel festlegen.** Benenne die gültige Modellversion, drei Erkennungsmerkmale, Zielplattform und Spielkamera. Trenne Änderungswünsche von bereits freigegebenen Eigenschaften. Sichere den Ausgangsstand als Datei. Miss Höhe, Breite, Tiefe und Ansatzpunkte anhand der deutlichsten Ansichten. Markiere angenommene Zentimeterwerte. Bewahre vorige Entwicklungsstufen separat.

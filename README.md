@@ -24,6 +24,17 @@ Ohne Assistent kannst du dieselben Prüfschritte direkt als Artist verwenden. [P
 
 Für einen bereits importierten Charakter liefert das mitgelieferte Unreal-Python-Skript einen lokalen Prüfbericht über Skelettzuordnung, Cliplänge, Höhe und Materialslots. [Prüfung im Unreal Editor](docs/unreal-pruefung.md)
 
+## Lokale Werkzeuge nach Arbeitsschritt
+
+Mit `python tools/workflow.py pipeline plan` siehst du, wann Blender MCP, AutoRemesher, xatlas, Blender Agent Skills und meshoptimizer helfen. Der Prompt zeigt die zur Phase passenden Schritte. Die [Anleitung mit den fünf Projekten](docs/werkzeuge.md) erklärt Installation, Aufgabenverträge und Rückimport. Die Basistests laufen ohne zusätzliche Pakete.
+
+```sh
+python tools/workflow.py pipeline plan --stage uv
+python tools/workflow.py pipeline verify .local/figur.glb
+```
+
+Der zweite Befehl prüft die UV-Fläche einer unkomprimierten GLB. Mit den optionalen Werkzeugen prüfst du den animierten Charakter in Blender und erzeugst eine separate, verlustfrei komprimierte Kopie für kompatible Programme.
+
 ## Ein Fehler, den du selbst nachstellen kannst
 
 Zwei Teile sehen einzeln korrekt aus. Nach dem Vereinigen verschwindet das Flügelmuster in Unreal. Dieses kleine Beispiel erzeugt zwei GLBs aus denselben vier Dreiecken. Es benötigt Blender mit glTF-Exporter sowie einen frischen Ausgabeordner.
