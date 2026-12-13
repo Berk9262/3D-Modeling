@@ -1,6 +1,6 @@
 # Werkzeuge für Blender-Charaktere
 
-Wähle die Schritte passend zum Auftrag. Für eine fertig texturierte, geriggte Figur genügen in der Regel die Exportprüfungen in Abschnitt 4 und bei Bedarf die Zweitfassung in Abschnitt 5. Alle Befehle laufen vom Stammordner aus. Der Basisweg braucht Python ab 3.9. Werkzeuge und Lizenzen bleiben bei den verlinkten Originalprojekten. Die Links führen zu den als Schnittstellenreferenz verwendeten Ständen. Die tatsächlich eingesetzten Versionen gehören ins lokale Prüfprotokoll.
+Wähle die Schritte passend zum Auftrag. Für eine fertig texturierte, geriggte Figur genügen in der Regel die Exportprüfungen in Abschnitt 4, bei Bedarf die Zweitfassung in Abschnitt 5 und für die Spieleinbindung die Godot-Prüfung in Abschnitt 6. Alle Befehle laufen vom Stammordner aus. Der Basisweg braucht Python ab 3.9. Werkzeuge und Lizenzen bleiben bei den verlinkten Originalprojekten. Die Links führen zu den als Schnittstellenreferenz verwendeten Ständen. Die tatsächlich eingesetzten Versionen gehören ins lokale Prüfprotokoll.
 
 ```sh
 python tools/workflow.py pipeline plan
@@ -62,4 +62,13 @@ Nutze die gemeinsam nutzbare Bibliothek von [meshoptimizer](https://github.com/z
 python tools/workflow.py pipeline verify .local/figur.glb --skills .local/blender-skills/skills --blender .local/bin/blender --meshopt .local/bin/blender.shared/meshoptimizer.dll --output .local/figur_meshopt.glb
 ```
 
-Der Adapter komprimiert geeignete Vertexdaten ohne Quantisierung. Er dekodiert jeden komprimierten Block zum Bytevergleich. Bilder, Indexfolgen, Bindematrizen und Animation bleiben unkomprimiert. Die separate Datei wird nur ausgegeben, wenn sie kleiner ist und der zweite Blender-Import dieselben Prüfdaten liefert. Bei einer Abweichung bleibt der Standardexport erhalten. Der Zielimporter muss [EXT_meshopt_compression](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_meshopt_compression) unterstützen. Der zweite Puffer ist ein Platzhalter. Für andere Programme nutze die normale GLB. Ein tatsächlicher [Unreal-Test](unreal-pruefung.md) bleibt bei einem Engine-Auftrag erforderlich.
+Der Adapter komprimiert geeignete Vertexdaten ohne Quantisierung. Er dekodiert jeden komprimierten Block zum Bytevergleich. Bilder, Indexfolgen, Bindematrizen und Animation bleiben unkomprimiert. Die separate Datei wird nur ausgegeben, wenn sie kleiner ist und der zweite Blender-Import dieselben Prüfdaten liefert. Bei einer Abweichung bleibt der Standardexport erhalten. Der Zielimporter muss [EXT_meshopt_compression](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_meshopt_compression) unterstützen. Der zweite Puffer ist ein Platzhalter. Für andere Programme nutze die normale GLB. Prüfe die Unterstützung der Kompression separat für die eingesetzte Godot-Version.
+
+## 6. Die ausgelieferte GLB in Godot 4 prüfen
+
+```sh
+python tools/workflow.py prompt --stage godot
+python tools/godot_receipt.py .local/figur.glb .local/import.json
+```
+
+Nutze für die erste Prüfung die unkomprimierte Standarddatei. Prüfe eine zur Auslieferung bestimmte Zweitfassung mit eigenem Bericht. Der [Leitfaden für Godot](godot-pruefung.md) zeigt den Weg zur Spielszene mit GDScript.

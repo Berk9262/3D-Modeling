@@ -11,7 +11,7 @@ import pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "Berk9262/3D-Modeling"
-STAGES = ("referenz", "modell", "uv", "material", "rig", "unreal", "vfx")
+STAGES = ("referenz", "modell", "uv", "material", "rig", "godot", "vfx")
 SHEETS = {
     "figur": ("01-ansichten", "02-modellierdetails", "03-material-und-effekte"),
     "kleidung": ("01-koerper", "02-kleidung", "03-ausruestung"),

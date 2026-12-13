@@ -48,7 +48,7 @@ Zeige den Grundkörper ohne Flügel oder Zubehör von vorne und von beiden Seite
 Hänge alle drei freigegebenen Bilder an. Für den ersten Modellauftrag kannst du das hier kopieren.
 
 ```text
-Baue diese Figur aus den drei Blättern als editierbares Blender-Modell für Unreal. Halte Körperseiten, Anzahl der Teile und sichtbare Merkmale fest. Zeige zuerst den Grundkörper in Front und Profil, dann die montierten Einzelteile. Lege UVs und Materialien an. Prüfe Muster und schaltbare Effekte am exportierten Modell. Liefere die Blender-Datei, die benötigten Texturen, eine Spielfassung mit passendem Rig und einem kurzen Idle sowie ein tatsächliches Studio-Rendering. Importiere die Spielfassung in die verfügbare Unreal-Zielversion, spiele den Idle ab und zeige eine Aufnahme der Spielkamera. Nenne fehlende Prüfungen und Annahmen ausdrücklich.
+Baue diese Figur aus den drei Blättern als editierbares Blender-Modell für Godot 4. Halte Körperseiten, Anzahl der Teile und sichtbare Merkmale fest. Zeige zuerst in der Solid-Ansicht den Grundkörper in Front und Profil, dann die montierten Einzelteile. Lege UVs und Materialien an. Prüfe Muster und schaltbare Effekte am exportierten Modell. Liefere die Blender-Datei, die benötigten Texturen, eine GLB mit passendem Rig und einem kurzen Idle sowie eine Godot-Szene mit GDScript. Prüfe den GLB-Import technisch. Erst nach der Abnahme der vollständigen Figur folgen das Studio-Rendering und die Aufnahme des Idle aus der Spielkamera. Nenne fehlende Prüfungen und Annahmen ausdrücklich.
 ```
 
-Die [Beispiele aus der Produktion](charakterreihen.md) zeigen, wie aus denselben drei Blättern ganz unterschiedliche Modelle entstehen. Den [Ablauf bis zur Unreal-Prüfung](../SKILL.md) kannst du direkt daneben öffnen.
+Die [Beispiele aus der Produktion](charakterreihen.md) zeigen, wie aus denselben drei Blättern ganz unterschiedliche Modelle entstehen. Den [Ablauf der Godot-Prüfung](godot-pruefung.md) kannst du direkt daneben öffnen.

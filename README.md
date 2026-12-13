@@ -1,6 +1,6 @@
-# Unreal Character Workflow
+# Blender und Godot 4 · Character Workflow
 
-Ein offener Arbeitsablauf für Artists und KI-Assistenten, die aus Character-Sheets editierbare Blender-Modelle und geprüfte Unreal-Spielfiguren bauen. Die gemeinsame Wissenssammlung enthält konkrete Produktionsfehler, ihre Korrektur und einen Wiederholungstest. Beim Erzeugen des nächsten Prompts werden die passenden Karten direkt eingelesen.
+Ein offener Arbeitsablauf für Artists und KI-Assistenten, die aus Character-Sheets editierbare Blender-Modelle und Spielfiguren für Godot 4 bauen. Die gemeinsame Wissenssammlung enthält konkrete Produktionsfehler, ihre Korrektur und einen Wiederholungstest. Beim Erzeugen des nächsten Prompts werden die passenden Karten direkt eingelesen.
 
 ## Mit einer Idee beginnen
 
@@ -8,21 +8,30 @@ Für deine erste Figur genügt ein Satz. Kopiere den [Prompt für die sechs Ansi
 
 [Alle sechs Sheet-Prompts und ihre Reihenfolge](docs/sheet-start.md) · [Die drei Mottenstufen und fünf weitere Charakterbeispiele](docs/charakterreihen.md)
 
-## Mit fertigen Sheets in Blender und Unreal starten
+## Mit fertigen Sheets in Blender und Godot 4 starten
 
-Im Stammordner des Repositorys mit Python 3.9 oder neuer:
+Diese Befehle laufen mit Python ab Version 3.9 im Stammordner des Repositorys.
 
 ```sh
 python tools/workflow.py list
 python tools/workflow.py prompt
 python tools/workflow.py prompt --stage uv
+python tools/workflow.py prompt --stage godot
 ```
 
-Kopiere den ausgegebenen Prompt in deinen Assistenten und füge dein Character-Sheet, die gewünschte Änderung und die Zielversion von Unreal hinzu. Mit Codex kannst du auch das vollständige Repository als Skill im Ordner `~/.codex/skills/unreal-character-workflow` ablegen und `$unreal-character-workflow` aufrufen. Bei einer bestehenden Git-Arbeitskopie holt `git pull --ff-only` die neuen geprüften Karten. Eine ZIP-Installation aktualisierst du durch die neuere Repository-Version.
+Kopiere den ausgegebenen Prompt in deinen Assistenten und füge dein Character-Sheet, die gewünschte Änderung und die verwendete Godot-4-Version hinzu. Mit Codex kannst du auch das vollständige Repository als Skill im Ordner `~/.codex/skills/godot-character-workflow` ablegen und `$godot-character-workflow` aufrufen. Bei einer bestehenden Git-Arbeitskopie holt `git pull --ff-only` die neuen geprüften Karten. Eine ZIP-Installation aktualisierst du durch die neuere Repository-Version.
 
-Ohne Assistent kannst du dieselben Prüfschritte direkt als Artist verwenden. [Produktionsablauf](SKILL.md) · [Blender, Tripo und Unreal im Detail](docs/produktion.md)
+Ohne Assistent kannst du dieselben Prüfschritte direkt als Artist verwenden. [Produktionsablauf](SKILL.md) · [Blender, Tripo und Godot im Detail](docs/produktion.md)
 
-Für einen bereits importierten Charakter liefert das mitgelieferte Unreal-Python-Skript einen lokalen Prüfbericht über Skelettzuordnung, Cliplänge, Höhe und Materialslots. [Prüfung im Unreal Editor](docs/unreal-pruefung.md)
+## Die Spielfassung in Godot prüfen
+
+Exportiere in Blender die Spielfassung mit Rig, Texturen und Animation als GLB. Behalte die editierbare Blender-Datei. Prüfe genau die GLB, die du im Spiel einsetzt. Für den Import brauchst du einen Godot-4-Editor.
+
+```sh
+python tools/godot_receipt.py .local/figur.glb .local/import.json
+```
+
+Der [Leitfaden zum Godot-Import](docs/godot-pruefung.md) erklärt, wie du den Editor angibst, Sollwerte prüfst und die Figur mit GDScript in einer eigenen `.tscn` abspielst. Halte den technischen Prüfbericht und die spätere Sichtprüfung aus der Spielkamera getrennt fest.
 
 ## Lokale Werkzeuge nach Arbeitsschritt
 
@@ -37,7 +46,7 @@ Der zweite Befehl prüft die UV-Fläche einer unkomprimierten GLB. Mit den optio
 
 ## Ein Fehler, den du selbst nachstellen kannst
 
-Zwei Teile sehen einzeln korrekt aus. Nach dem Vereinigen verschwindet das Flügelmuster in Unreal. Dieses kleine Beispiel erzeugt zwei GLBs aus denselben vier Dreiecken. Es benötigt Blender mit glTF-Exporter sowie einen frischen Ausgabeordner.
+Zwei Teile sehen einzeln korrekt aus. Nach dem Vereinigen fehlt beim Export ein Teil der UV-Koordinaten. Dieses kleine Beispiel erzeugt zwei GLBs aus denselben vier Dreiecken. Es benötigt Blender mit glTF-Exporter sowie einen frischen Ausgabeordner.
 
 ```sh
 blender --background --python-exit-code 1 --python examples/uv_join.py -- .local/uv-demo
@@ -45,7 +54,7 @@ python tools/check_glb_uv.py .local/uv-demo/uv-defekt.glb
 python tools/check_glb_uv.py .local/uv-demo/uv-korrigiert.glb
 ```
 
-Beim ersten Export meldet der Prüfer zwei kollabierte UV-Dreiecke und beendet sich mit Code 1. Beim zweiten sind alle vier Dreiecke auf UV0 nutzbar und der Code ist 0. Unter Windows kannst du `blender` durch den Pfad zur `blender.exe` ersetzen. Der Prüfer untersucht Dreiecksflächen in einem ausgewählten UV-Kanal eines unkomprimierten GLB. Ein echter Unreal-Import und eine Aufnahme der Spielkamera ergänzen diesen technischen Test.
+Beim ersten Export meldet der Prüfer zwei kollabierte UV-Dreiecke und beendet sich mit Code 1. Beim zweiten sind alle vier Dreiecke auf UV0 nutzbar und der Code ist 0. Unter Windows kannst du `blender` durch den Pfad zur `blender.exe` ersetzen. Der Prüfer untersucht Dreiecksflächen in einem ausgewählten UV-Kanal eines unkomprimierten GLB. Ein Import in Godot 4 und eine Aufnahme der Spielkamera ergänzen diesen technischen Test.
 
 ## Mit Aufgabenverträgen arbeiten
 
@@ -66,8 +75,8 @@ Der [Aufgabenvertrag](docs/aufgabenvertrag.md) beschreibt Übergaben, Rückfrage
 
 [Erfahrung auf GitHub einreichen](https://github.com/Berk9262/3D-Modeling/issues/new?template=erfahrung.yml) · [Beiträge prüfen und übernehmen](CONTRIBUTING.md)
 
-## Umfang der ersten Version
+## Welche Erfahrungen sind übertragbar?
 
-Die Sheet-Vorlagen, Produktionsbeispiele und Wissenskarten begleiten den Weg von der Idee bis zum Spielbild. Die Karten behandeln unter anderem die Profiltiefe, den UV-Kanal nach einem Mesh-Join, die Zahl der importierten Skeletal Meshes und die Bildkontrolle von Flügeln und Niagara-Effekten. Für die Phönixmotte ist die Prüfung mit Unreal Engine 5.8.4 dokumentiert. Weitere Versionen und Zielplattformen können mit eigenen Testbelegen ergänzt werden.
+Die Produktionsbeispiele zeigen, wie sich Profiltiefe, UVs und die Lesbarkeit von Effekten prüfen lassen. Frühere Ergebnisse gelten für die dort genannten Modelle und Programmversionen. Dokumentiere für jede neue GLB den eigenen Test in Godot 4 mit Versionsangabe und den noch offenen Punkten.
 
 Workflow, Skripte und Wissenskarten stehen unter der [MIT-Lizenz](LICENSE).

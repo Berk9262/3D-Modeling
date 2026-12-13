@@ -3,7 +3,7 @@
 Kopiere den Block in deinen Bildassistenten. Du kannst einen eigenen Satz zur Figur davor schreiben. Ohne eigene Idee erhältst du eine einfache Motte.
 
 ```text
-Erstelle ein einziges Character-Sheet im Querformat als saubere Modellierreferenz für Blender und Unreal. Verwende die Charakteridee aus meiner Nachricht. Wenn ich keine Idee angebe, zeichne „Luma“: eine kleine freundliche Motte mit rundem anthrazitfarbenem Kopf und Körper, zwei kurzen keulenförmigen Fühlern, sechs Stummelbeinen und zwei Flügelpaaren. Jeder große Oberflügel trägt einen bernsteinfarbenen Ring. Die beiden runderen Unterflügel sind einfarbig. Eine schlichte hellgraue Halskrause trennt Kopf und Rumpf.
+Erstelle ein einziges Character-Sheet im Querformat als saubere Modellierreferenz für Blender und Godot 4. Verwende die Charakteridee aus meiner Nachricht. Wenn ich keine Idee angebe, zeichne „Luma“: eine kleine freundliche Motte mit rundem anthrazitfarbenem Kopf und Körper, zwei kurzen keulenförmigen Fühlern, sechs Stummelbeinen und zwei Flügelpaaren. Jeder große Oberflügel trägt einen bernsteinfarbenen Ring. Die beiden runderen Unterflügel sind einfarbig. Eine schlichte hellgraue Halskrause trennt Kopf und Rumpf.
 
 Gestalte die Figur so, dass ein Einsteiger sie aus wenigen runden, keil- oder tropfenförmigen Teilen modellieren kann. Verwende drei gut unterscheidbare Hauptfarben, eine ruhige Grundpose und eine klare Außenkontur.
 

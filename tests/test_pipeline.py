@@ -29,7 +29,8 @@ class PipelineTests(unittest.TestCase):
         self.output = self.root / "copy.obj"
 
     def test_plan_by_stage_without_addons(self):
-        self.assertEqual(len(pipeline.plan(None)), 5)
+        self.assertEqual(len(pipeline.plan(None)), 6)
+        self.assertIn("godot_receipt.py", " ".join(pipeline.plan("godot")))
         with patch.object(sys, "argv", ["workflow", "pipeline", "plan", "--stage", "uv"]):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 workflow.main()

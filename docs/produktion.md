@@ -6,7 +6,7 @@ Jeder Schritt folgt dem [Aufgabenvertrag](aufgabenvertrag.md). Bis zur Abnahme d
 
 ## Ein Auftrag, mit dem sich anfangen lässt
 
-> Baue aus meinen Ansichten eine editierbare Blender-Figur für Unreal. Zeige mir zuerst, woran du diesen Charakter erkennst. Bewahre den freigegebenen Kopf. Die Figur wird im Spiel meist aus fünf Metern Entfernung gesehen. Liefere den modularen Master, die Spielfassung, einen Idle und eine Aufnahme aus der Unreal-Karte.
+> Baue aus meinen Ansichten eine editierbare Blender-Figur für Godot 4. Zeige mir zuerst, woran du diesen Charakter erkennst. Bewahre den freigegebenen Kopf. Die Figur wird im Spiel meist aus fünf Metern Entfernung gesehen. Liefere den modularen Master, die GLB mit einem Idle, eine Godot-Szene mit GDScript und nach der Abnahme eine Aufnahme aus der Spielkamera.
 
 Wenn Maßstab, Spielsituation oder Plattform fehlen, notiere reversible Annahmen. Bei einem Update vereinbare, welcher vorhandene Stand als Quelle dient.
 
@@ -16,7 +16,7 @@ Wenn Maßstab, Spielsituation oder Plattform fehlen, notiere reversible Annahmen
 | Modellierung | Blockout ohne Ausrüstung im Profil. Für ein angebautes Teil Sitz, sichtbare Bedeckung und Bewegungsraum getrennt prüfen. |
 | Material | Je Material ein bekanntes Testmuster prüfen. Farbkarten in sRGB, technische Daten wie Rauheit und Normalen mit passender linearer Interpretation. Für Normal Maps die Konvention des Zielimporters kontrollieren. |
 | Animation | Am ausgelieferten Mesh einen vollständigen Loop und Gelenk-Extremposen abspielen. Hart gebundene Teile auf mitwandernde Drehpunkte prüfen. |
-| Unreal | In einer kleinen Karte die tatsächliche Spielkamera verwenden. Die Spielaufnahme mit beiden Seiten, Materialmustern, Schattenkontakt und Bildrändern gehört in die Abschlussphase. Engine-Version und Exportdatei festhalten. |
+| Godot 4 | Die GLB importieren und den vereinbarten Clip in einer eigenen Szene prüfen. Die Spielaufnahme mit beiden Seiten, Materialmustern, Schattenkontakt und Bildrändern gehört in die Abschlussphase. Engine-Version und Exportdatei festhalten. |
 
 ### Optional mit Tripo
 
@@ -24,8 +24,8 @@ Teilreferenzen für Körper, Kopf und Zubehör gewinnen. Ein schwer lesbares Tei
 
 ### Bildprüfung nach dem Abschlussrender
 
-Vergleiche erst das freigegebene Endergebnis mit der Vorlage. Markiere die größte sichtbare Abweichung und öffne bei Bedarf die betroffene Aufgabe. Frage bei großen Änderungen vorab nach. Prüfe Korrekturen zunächst ohne Render. Ersetze nach erneuter Abnahme gezielt die betroffenen Endausgaben mit derselben Kamera und Beleuchtung. Bei einer Spielfigur gehört ein entsprechender Vergleich aus Unreal dazu. [Dream Loop](https://github.com/achimala/dream-loop)
+Vergleiche erst das freigegebene Endergebnis mit der Vorlage. Markiere die größte sichtbare Abweichung und öffne bei Bedarf die betroffene Aufgabe. Frage bei großen Änderungen vorab nach. Prüfe Korrekturen zunächst ohne Render. Ersetze nach erneuter Abnahme gezielt die betroffenen Endausgaben mit derselben Kamera und Beleuchtung. Bei einer Spielfigur gehört ein entsprechender Vergleich aus der laufenden Godot-Szene dazu. [Dream Loop](https://github.com/achimala/dream-loop)
 
-### Import in Unreal
+### Import in Godot 4
 
-Notiere Asset-Import oder Level-Import, Pipeline, Engine-Version und erwartete Anzahl von Skeletal Meshes. Ein Creator kann Einzelteile im Blender-Master behalten und eine vereinigte Exportkopie erzeugen, wenn das Zielprojekt einen einzelnen Skeletal-Mesh-Actor braucht. Der Unreal-Interchange-Import lässt sich pro Projekt konfigurieren. [Epic Games über Interchange](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-assets-using-interchange-in-unreal-engine)
+Halte vor dem Export fest, welche Teile beweglich bleiben und welche sich ein Material teilen. Vereinige bei Bedarf die Spielfassung in einer Kopie. Prüfe die GLB mit dem [Godot-Importtest](godot-pruefung.md). Speichere die Instanz mit dem zugehörigen GDScript in einer eigenen `.tscn` und prüfe sie nach jedem geänderten Export erneut.

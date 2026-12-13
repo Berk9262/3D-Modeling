@@ -16,11 +16,12 @@ import contract
 
 
 PLAN = (
+    (("godot",), "Godot 4", "tools/godot_receipt.py DATEI.glb BERICHT.json prüft die importierte Szene. Skeleton3D, Material, UV0, Größe und Animation im Zielprojekt gegenprüfen."),
     (("referenz", "modell"), "Blender MCP", "scene liest auf Wunsch die offene lokale Szene. Kein Serverstart."),
     (("modell",), "AutoRemesher", "remesh nur an einer Rohkopie vor UV und Rig. Silhouette und Gelenkloops danach prüfen."),
     (("uv",), "xatlas", "unwrap nur für untexturierte Rohgeometrie. Vorhandene UVs und Bakes schützen."),
-    (("material", "rig", "unreal", "vfx"), "Blender Agent Skills", "verify mit --skills und --blender für den unabhängigen GLB-Rückimport."),
-    (("rig", "unreal"), "meshoptimizer", "verify mit --meshopt für eine zusätzliche GLB. Original und Rückimport vergleichen."),
+    (("material", "rig", "godot", "vfx"), "Blender Agent Skills", "verify mit --skills und --blender für den unabhängigen GLB-Rückimport."),
+    (("rig", "godot"), "meshoptimizer", "verify mit --meshopt für eine zusätzliche GLB. Original und Rückimport vergleichen."),
 )
 
 

@@ -23,8 +23,8 @@ TASKS = {
             "Anker, Zustände und Exportgrenzen geprüft"),
     "export": ("Exportprüfung", "Spielfassung als Kopie", "Geprüfter Export",
                "Geometrie, Maßstab, Materialien und Animation nach Rückimport geprüft"),
-    "unreal": ("Engine-Prüfung", "Import und technische Prüfung", "Importbericht",
-               "Tatsächlicher Import, Skelett, Höhe und Cliplänge geprüft"),
+    "godot": ("Godot-Prüfung", "Import und technische Prüfung", "Importbericht",
+               "Godot-Import, Skelett, Höhe, Material und ggf. Cliplänge geprüft"),
 }
 
 
@@ -85,8 +85,8 @@ def validate(doc, before=None):
             require(key not in ("referenz", "modell", "gesicht", "material"),
                     f"{key}: Grundprüfung ist erforderlich")
         if state == "blocked":
-            require(key == "unreal", f"{key}: offene Charakterarbeit")
-            print("Unreal ausstehend. Nur die fertige Blender-Figur ist prüfbar.", file=sys.stderr)
+            require(key == "godot", f"{key}: offene Charakterarbeit")
+            print("Godot ausstehend. Nur die fertige Blender-Figur ist prüfbar.", file=sys.stderr)
 
 
 def digest(path):

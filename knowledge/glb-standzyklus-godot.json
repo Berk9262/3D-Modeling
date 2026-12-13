@@ -1,0 +1,12 @@
+{
+  "id": "glb-standzyklus-godot",
+  "title": "Standzyklus nach dem Szenenimport in Godot prüfen",
+  "stage": "godot",
+  "versions": "Godot 4.5.1 mit glTF 2.0",
+  "context": "Ein Skelett und ein zyklischer Standclip liegen als GLB vor.",
+  "symptom": "Anfang und Ende des Clips stimmten überein. Im AnimationPlayer war der importierte Clip trotzdem auf einmalige Wiedergabe eingestellt.",
+  "fix": "Für einen als Schleife vorgesehenen Clip die Animation für die Instanz duplizieren, loop_mode auf Animation.LOOP_LINEAR setzen und die Animation über den AnimationPlayer starten. Einmalige Aktionen separat behandeln.",
+  "check": "Den Import in einem isolierten Projekt prüfen. Die gepackte Figur instanziieren, den Clip länger als eine Periode abspielen und die Animation am Übergang auf Bewegung und korrekte Rückkehr zum Anfang prüfen.",
+  "evidence": "Der geprüfte dreisekündige Standclip wurde in Godot mit loop_mode 0 importiert. Ein nahtloser Übergang in der Datei aktiviert die Schleife allein nicht.",
+  "limits": "Der Importwert kann bei anderen Dateien, Clipnamen und Importvorgaben abweichen. Die Naht muss zusätzlich am animierten Mesh geprüft werden."
+}

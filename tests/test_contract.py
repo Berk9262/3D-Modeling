@@ -63,10 +63,10 @@ class ContractTests(unittest.TestCase):
             contract.validate(self.doc)
 
     def test_only_external_engine_blocker_can_remain_open(self):
-        self.doc["tasks"]["unreal"]["state"] = "blocked"
+        self.doc["tasks"]["godot"]["state"] = "blocked"
         with contextlib.redirect_stderr(io.StringIO()) as err:
             contract.validate(self.doc)
-        self.assertIn("Unreal ausstehend", err.getvalue())
+        self.assertIn("Godot ausstehend", err.getvalue())
 
     def test_bound_source_and_contract_must_both_match(self):
         with tempfile.TemporaryDirectory() as work:

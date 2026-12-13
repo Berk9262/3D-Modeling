@@ -12,3 +12,5 @@ DerivedDataCache/
 *.glb
 *.uasset
 *.umap
+
+.godot/

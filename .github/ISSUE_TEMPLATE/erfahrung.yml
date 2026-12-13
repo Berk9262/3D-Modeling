@@ -1,12 +1,12 @@
 name: Erfahrung aus einer Produktion
-description: Eine Beobachtung aus Blender oder Unreal zur gemeinsamen Prüfung einreichen.
+description: Eine Beobachtung aus Blender oder Godot 4 zur gemeinsamen Prüfung einreichen.
 title: "[Erfahrung] "
 body:
   - type: input
     id: versions
     attributes:
       label: Programme und Versionen
-      placeholder: "Blender …, Unreal Engine …, Importformat …"
+      placeholder: "Blender …, Godot 4.…, GLB-Import …"
     validations:
       required: true
   - type: textarea

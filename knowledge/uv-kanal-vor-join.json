@@ -2,11 +2,11 @@
   "id": "uv-kanal-vor-join",
   "title": "UV-Kanäle vor dem Vereinigen von Körper und Flügeln abgleichen",
   "stage": "uv",
-  "versions": "Blender 5.3.0, GLB 2.0, Unreal Engine 5.8.4 mit Interchange",
-  "context": "Einzelteile mit je einem eigenen UV-Layer sollen als ein Skeletal Mesh nach Unreal. Die Materialien lesen TEXCOORD_0.",
-  "symptom": "Ein markantes Flügelmuster war in Blender sichtbar und fehlte in der Unreal-Spielaufnahme. Im vereinigten GLB hatten die Flügel auf UV0 nur eine Koordinate. Die gültigen Flügel-UVs standen auf UV1.",
+  "versions": "Blender 5.3 und glTF 2.0",
+  "context": "Mehrere Teile mit eigenen UV-Layern teilen sich im exportierten Mesh den Kanal TEXCOORD_0.",
+  "symptom": "Das Muster fehlte nach dem Export. Auf UV0 hatten alle Flügelpunkte dieselbe Koordinate. Die erwarteten Werte standen auf UV1.",
   "fix": "Auf der Exportkopie die gleichbedeutenden UV-Layer vor dem Join gleich benennen. Mehrkanalige Materialien zuerst auf ihre tatsächliche Kanalbelegung prüfen.",
-  "check": "Beide Exporte aus examples/uv_join.py erzeugen. tools/check_glb_uv.py muss den absichtlich defekten Export ablehnen und den korrigierten akzeptieren. In Unreal die gemusterte Fläche aus der Spielkamera ansehen.",
+  "check": "Mit examples/uv_join.py beide Exporte erzeugen. tools/check_glb_uv.py muss den fehlerhaften Export ablehnen und den korrigierten akzeptieren. Zusätzlich die Oberfläche in der Godot-Szene ansehen.",
   "evidence": "Reproduzierbares Zweiteil-Beispiel unter examples/uv_join.py. Im Produktionsfall erschien der Augenfleck nach dem erneuten Import wieder auf beiden Flügeln.",
   "limits": "Gilt für gemeinsame Primär-UVs. Zusätzliche Lightmap- oder Detailkanäle behalten ihre eigene Zuordnung."
 }

@@ -1,6 +1,6 @@
 # Eine Erfahrung beitragen
 
-Eine gute Karte hilft beim nächsten konkreten Modell. Beschreibe, woran du das Problem erkannt hast, welche Änderung geholfen hat und wie jemand anderes sie überprüfen kann. Für subjektive Urteile helfen Ansicht, Beleuchtung und der beabsichtigte Stil. Ergänze, für welche Engine- oder Importversion dein Ergebnis gilt.
+Eine gute Karte hilft beim nächsten konkreten Modell. Beschreibe, woran du das Problem erkannt hast, welche Änderung geholfen hat und wie jemand anderes sie überprüfen kann. Für subjektive Urteile helfen Ansicht, Beleuchtung und der beabsichtigte Stil. Nenne für die Phase `godot` die geprüfte Godot-4-Version, das GLB-Importverfahren und den Test in der Szene. Kennzeichne ältere Ergebnisse mit der tatsächlich verwendeten Umgebung.
 
 ## Über den Browser
 
@@ -14,7 +14,7 @@ python tools/workflow.py preview .local/mein-test.json
 python tools/workflow.py share .local/mein-test.json --submit
 ```
 
-Fülle zwischen dem ersten und zweiten Befehl die zehn Felder aus. Gültige Phasen sind `referenz`, `modell`, `uv`, `material`, `rig`, `unreal` und `vfx`. Beispiele stehen im Ordner `knowledge/`. Das Senden über die CLI verwendet deine angemeldete GitHub CLI (`gh`). GitHub erhält den angezeigten Text plus dieselben Felder als JSON und zeigt deinen GitHub-Namen beim Issue. Vor erneutem Senden sucht die CLI nach dem Fingerabdruck des identischen Beitrags.
+Fülle zwischen dem ersten und zweiten Befehl die zehn Felder aus. Gültige Phasen sind `referenz`, `modell`, `uv`, `material`, `rig`, `godot` und `vfx`. Beispiele stehen im Ordner `knowledge/`. Das Senden über die CLI verwendet deine angemeldete GitHub CLI (`gh`). GitHub erhält den angezeigten Text plus dieselben Felder als JSON und zeigt deinen GitHub-Namen beim Issue. Vor erneutem Senden sucht die CLI nach dem Fingerabdruck des identischen Beitrags.
 
 ### Freiwillig am Projektende senden
 
