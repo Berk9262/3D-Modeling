@@ -110,6 +110,8 @@ func check_player(player: AnimationPlayer):
 
 
 func inspect():
+    await physics_frame
+    stats["physics"] = preload("res://jolt_probe.gd").identify(root.world_3d)
     var scene = load("res://character.glb")
     if not scene is PackedScene:
         quit(1)

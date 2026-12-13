@@ -23,15 +23,18 @@ Kopiere den ausgegebenen Prompt in deinen Assistenten und füge dein Character-S
 
 Ohne Assistent kannst du dieselben Prüfschritte direkt als Artist verwenden. [Produktionsablauf](SKILL.md) · [Blender, Tripo und Godot im Detail](docs/produktion.md)
 
-## Die Spielfassung in Godot prüfen
+## Die Spielfassung in Godot mit Jolt Physics prüfen
 
-Exportiere in Blender die Spielfassung mit Rig, Texturen und Animation als GLB. Behalte die editierbare Blender-Datei. Prüfe genau die GLB, die du im Spiel einsetzt. Für den Import brauchst du einen Godot-4-Editor.
+Für neue 3D-Charaktere verwenden wir [Jolt Physics](https://github.com/jrouwe/JoltPhysics) über das [eingebaute Modul von Godot ab 4.4](https://docs.godotengine.org/en/4.5/tutorials/physics/using_jolt_physics.html). Die Physik wird im Spielprojekt eingestellt. Die GLB enthält das Modell, Rig, Texturen und Animationen.
 
 ```sh
-python tools/godot_receipt.py .local/figur.glb .local/import.json
+python tools/jolt.py init .local/Spiel --name MeineFigur
+# Exportiere die GLB nach .local/Spiel/figur.glb und richte die Spielszene ein.
+python tools/godot_receipt.py .local/Spiel/figur.glb .local/import.json
+python tools/jolt.py check .local/Spiel .local/jolt.json
 ```
 
-Der [Leitfaden zum Godot-Import](docs/godot-pruefung.md) erklärt, wie du den Editor angibst, Sollwerte prüfst und die Figur mit GDScript in einer eigenen `.tscn` abspielst. Halte den technischen Prüfbericht und die spätere Sichtprüfung aus der Spielkamera getrennt fest.
+Bei bestehenden Projekten entfällt `init`. Führe `check` nur in vertrauenswürdigen Projekten aus. Der erste Bericht prüft den isolierten GLB-Import, der zweite die aktive Physik und einen Bodenkontakt im Zielprojekt. Prüfe Bewegung und Landung der Figur anschließend in der [Spielszene](docs/godot-pruefung.md).
 
 ## Lokale Werkzeuge nach Arbeitsschritt
 

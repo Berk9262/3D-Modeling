@@ -16,7 +16,7 @@ Wenn Maßstab, Spielsituation oder Plattform fehlen, notiere reversible Annahmen
 | Modellierung | Blockout ohne Ausrüstung im Profil. Für ein angebautes Teil Sitz, sichtbare Bedeckung und Bewegungsraum getrennt prüfen. |
 | Material | Je Material ein bekanntes Testmuster prüfen. Farbkarten in sRGB, technische Daten wie Rauheit und Normalen mit passender linearer Interpretation. Für Normal Maps die Konvention des Zielimporters kontrollieren. |
 | Animation | Am ausgelieferten Mesh einen vollständigen Loop und Gelenk-Extremposen abspielen. Hart gebundene Teile auf mitwandernde Drehpunkte prüfen. |
-| Godot 4 | Die GLB importieren und den vereinbarten Clip in einer eigenen Szene prüfen. Die Spielaufnahme mit beiden Seiten, Materialmustern, Schattenkontakt und Bildrändern gehört in die Abschlussphase. Engine-Version und Exportdatei festhalten. |
+| Godot 4.4+ und Jolt Physics | GLB-Import und aktive Projektphysik getrennt prüfen. Den vereinbarten Clip und die Kollisionen der Figur in der Szene testen. Die Spielaufnahme mit beiden Seiten, Materialmustern, Schattenkontakt und Bildrändern gehört in die Abschlussphase. Engine-Version und Exportdatei festhalten. |
 
 ### Optional mit Tripo
 

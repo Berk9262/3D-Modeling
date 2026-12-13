@@ -68,7 +68,10 @@ Der Adapter komprimiert geeignete Vertexdaten ohne Quantisierung. Er dekodiert j
 
 ```sh
 python tools/workflow.py prompt --stage godot
-python tools/godot_receipt.py .local/figur.glb .local/import.json
+python tools/jolt.py init .local/Spiel
+# Nach dem Export und der Einrichtung der eigenen Spielszene
+python tools/godot_receipt.py .local/Spiel/figur.glb .local/import.json
+python tools/jolt.py check .local/Spiel .local/jolt.json
 ```
 
-Nutze für die erste Prüfung die unkomprimierte Standarddatei. Prüfe eine zur Auslieferung bestimmte Zweitfassung mit eigenem Bericht. Der [Leitfaden für Godot](godot-pruefung.md) zeigt den Weg zur Spielszene mit GDScript.
+Nutze für die erste Prüfung die unkomprimierte Standarddatei. Prüfe eine zur Auslieferung bestimmte Zweitfassung mit eigenem Bericht. `init` richtet Jolt Physics für neue Projekte ein. `check` startet Godot im vertrauenswürdigen Zielprojekt. Der [Leitfaden für Godot](godot-pruefung.md) erklärt den Laufzeittest und die Spielszene mit GDScript.

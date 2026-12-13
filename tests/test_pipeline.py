@@ -31,6 +31,8 @@ class PipelineTests(unittest.TestCase):
     def test_plan_by_stage_without_addons(self):
         self.assertEqual(len(pipeline.plan(None)), 6)
         self.assertIn("godot_receipt.py", " ".join(pipeline.plan("godot")))
+        self.assertIn("jolt.py check", " ".join(pipeline.plan("godot")))
+        self.assertIn("Jolt Physics", contract.template("Test")["tasks"]["godot"]["acceptance"])
         with patch.object(sys, "argv", ["workflow", "pipeline", "plan", "--stage", "uv"]):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 workflow.main()

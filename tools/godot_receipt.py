@@ -4,6 +4,7 @@ python tools/godot_receipt.py character.glb report.json [--godot EXECUTABLE]
 Exit 0 = passed, 1 = failed checks, 2 = invalid input or editor failure.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import math
@@ -14,6 +15,9 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+
+import jolt
 
 
 def glb_info(data):
@@ -29,21 +33,40 @@ def glb_info(data):
     return doc
 
 
-def probe(data, editor, work_dir=None):
+def remove_editor_copy(path):
+    # Windows can hold the portable editor's image briefly after process exit.
+    for attempt in range(7):
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            if attempt == 6:
+                raise
+            time.sleep(0.1 * 2**attempt)
+
+
+@contextmanager
+def import_directory(work_dir):
     with tempfile.TemporaryDirectory(prefix="godot-check-", dir=work_dir) as tmp:
         base = Path(tmp).resolve()
+        try:
+            yield base
+        finally:
+            if os.name == "nt":
+                remove_editor_copy(base / "godot.exe")
+
+
+def probe(data, editor, work_dir=None):
+    with import_directory(work_dir) as base:
         project = base / "project"
         project.mkdir()
         (project / "project.godot").write_text(
-            'config_version=5\n[application]\nconfig/name="CharacterCheck"\n'
+            jolt.project_text("CharacterCheck") +
             '[debug]\nfile_logging/enable_file_logging=false\n', encoding="utf-8")
         (project / "character.glb").write_bytes(data)
         shutil.copyfile(Path(__file__).with_name("godot_probe.gd"), project / "probe.gd")
+        shutil.copyfile(Path(__file__).with_name("jolt_probe.gd"), project / "jolt_probe.gd")
         if os.name == "nt":
-            # Official Windows console builds are launchers for the adjacent editor.
-            sibling = editor.with_name(editor.stem.removesuffix("_console") + ".exe")
-            if sibling != editor and sibling.is_file():
-                editor = sibling
             if (editor.parent / "_sc_").exists() or (editor.parent / "._sc_").exists():
                 # Keep the existing portable editor's settings outside this test.
                 shutil.copyfile(editor, base / "godot.exe")
@@ -72,6 +95,7 @@ def checks(r, doc, bones=None, height=None, clip=None, seconds=None):
     candidates = [c for c in r["clips"] if clip is None or c["name"] == clip]
     result = {
         "godot4": r["engine"].startswith("4."),
+        "jolt": jolt.backend_ok(r.get("physics", {})),
         "mesh": r["meshes"] > 0 and n > 0 and r["triangles"] > 0,
         "normals": r["normal_vertices"] == n,
         "uv": r["uv_vertices"] == n,
@@ -109,17 +133,14 @@ def main(argv=None):
     for value in (opts.bones, opts.height, opts.seconds):
         if value is not None and (not math.isfinite(value) or value <= 0):
             parser.error("Measurements must be finite and positive.")
-    report = {"ok": False, "file": opts.glb.name, "expected": expected}
+    report = {"ok": False, "scope": "isolated_import", "file": opts.glb.name, "expected": expected}
     try:
         data = opts.glb.read_bytes()
         report["sha256"] = hashlib.sha256(data).hexdigest()
         doc = glb_info(data)
-        editor = opts.godot or os.getenv("GODOT") or shutil.which("godot4") or "godot"
-        found = shutil.which(editor)
-        if not found:
-            raise ValueError("Supply the Godot 4 editor with --godot.")
+        editor = jolt.editor_path(opts.godot)
         opts.report.parent.mkdir(parents=True, exist_ok=True)
-        report.update(probe(data, Path(found).resolve(), opts.report.parent.resolve()))
+        report.update(probe(data, editor, opts.report.parent.resolve()))
         report["bone_count"] = sum(map(len, report["skeletons"]))
         report["checks"] = checks(report, doc, **expected)
         report["ok"] = all(report["checks"].values())

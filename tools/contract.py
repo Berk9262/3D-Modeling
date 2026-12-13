@@ -23,8 +23,9 @@ TASKS = {
             "Anker, Zustände und Exportgrenzen geprüft"),
     "export": ("Exportprüfung", "Spielfassung als Kopie", "Geprüfter Export",
                "Geometrie, Maßstab, Materialien und Animation nach Rückimport geprüft"),
-    "godot": ("Godot-Prüfung", "Import und technische Prüfung", "Importbericht",
-               "Godot-Import, Skelett, Höhe, Material und ggf. Cliplänge geprüft"),
+    "godot": ("Godot-Prüfung", "Import und Projektphysik", "Importbericht und Projektbericht",
+               "GLB, Skelett, Höhe, Material und ggf. Cliplänge geprüft. Jolt Physics im Zielprojekt "
+               "zur Laufzeit bestätigt, Bodentest und figurbezogene Kontakte dokumentiert"),
 }
 
 

@@ -46,7 +46,7 @@ Bei einer ausdrücklichen Antwort die Entscheidung als `approved` oder `rejected
 | `evidence` | Messwert, Testausgabe oder Pfad zum überprüften Nachweis |
 | `state` | `open` für neue Arbeit, `rework` für Nacharbeit, `accepted` nach bestandener Wiederholungsprüfung |
 
-Bei mehreren Teilschritten die Belege im referenzierten Prüfbericht je Schritt festhalten. `outside` ist ausschließlich für nachweislich nicht beauftragte Zusatzleistungen zulässig. Referenz, Modell, Gesicht und Materialien bleiben Pflicht. Der Schlüssel für die Importaufgabe und die zugehörige Wissensphase lautet `godot`. Hinterlege für diese Aufgabe den [Bericht zum GLB-Import](godot-pruefung.md), die Godot-4-Version und die tatsächlich getestete Szene. Nur ein extern blockierter Godot-Test darf als `blocked` mit Grund und offenem Test protokolliert werden. Das ermöglicht die finale Blender-Ausgabe und lässt die Engine-Abnahme offen. Ein Fehler im Charakter ist stets Nacharbeit.
+Bei mehreren Teilschritten die Belege im referenzierten Prüfbericht je Schritt festhalten. `outside` ist ausschließlich für nachweislich nicht beauftragte Zusatzleistungen zulässig. Referenz, Modell, Gesicht und Materialien bleiben Pflicht. Der Schlüssel für die Importaufgabe und die zugehörige Wissensphase lautet `godot`. Hinterlege für neue Figuren die [Berichte zu GLB-Import und Jolt Physics](godot-pruefung.md), die Godot-Version, die tatsächlich getestete Szene und den Kontaktversuch mit der Figur. Nur ein extern blockierter Godot-Test darf als `blocked` mit Grund und offenem Test protokolliert werden. Das ermöglicht die finale Blender-Ausgabe und lässt die Engine-Abnahme offen. Ein Fehler im Charakter ist stets Nacharbeit.
 
 ## Nur am Ende rendern
 
