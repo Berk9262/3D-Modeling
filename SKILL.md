@@ -21,6 +21,8 @@ Beauftrage für jeden Schritt einen Fachagenten und einen unabhängigen Prüfage
 
 ## Werkzeuge auswählen
 
+Erkläre vor einem Schritt mit einem externen Werkzeug kurz, welches Projekt dafür gebraucht wird, wofür und wie es sich [einrichten lässt](docs/werkzeuge.md). Fehlt es, nenne den passenden Installationsweg und, falls möglich, einen Weg ohne das Werkzeug. Bereits vorhandene Komponenten wie Godots eingebaute Jolt Physics brauchen keine zweite Installation. Unterscheide im Bericht zwischen tatsächlich verwendeten Werkzeugen und bloßen Empfehlungen.
+
 Nutze [die lokalen Werkzeugschritte](docs/werkzeuge.md) und `python tools/workflow.py pipeline plan` für die Auswahl. Protokolliere Einsatz, Prüfergebnis und begründete Auslassungen beim zugehörigen Auftrag. Verwende bei vorhandenen Gewichten, UVs oder Texturen ausschließlich den Prüfpfad am Export. Experimente zur Topologie und Abwicklung gehören auf separate Rohkopien. Vergleiche bei einer komprimierten Zweitfassung beide Rückimporte. Die Standarddatei bleibt erhalten. Die Werkzeuge ersetzen weder Nutzerentscheidungen noch Abnahme oder Spieltest.
 
 ## Produktionsschritte

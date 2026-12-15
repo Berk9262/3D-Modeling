@@ -70,7 +70,11 @@ def share(card):
     marker = f"EW-{fingerprint}"
     cmd = ["gh", "issue", "list", "--repo", REPO, "--state", "all", "--search",
            f'"{marker}" in:title', "--json", "title,url"]
-    prior = json.loads(subprocess.run(cmd, check=True, capture_output=True, encoding="utf-8").stdout)
+    try:
+        prior = json.loads(subprocess.run(cmd, check=True, capture_output=True, encoding="utf-8").stdout)
+    except FileNotFoundError as exc:
+        raise SystemExit("Zum Senden GitHub CLI (gh) installieren und mit gh auth login anmelden "
+                         "oder das Formular in CONTRIBUTING.md verwenden. Kein Beitrag gesendet.") from exc
     for item in prior:
         if f"[{marker}]" in item["title"]:
             print(item["url"])
@@ -141,7 +145,7 @@ def main():
             print(f"{card['stage']:8} {card['id']}  {card['title']}")
     else:
         print((ROOT / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[2].strip())
-        print("\n## Optionale Werkzeuge für diese Phase")
+        print("\n## Werkzeuge und Voraussetzungen für diese Phase")
         for entry in pipeline.plan(args.stage):
             print("- " + entry)
         print("\n## Bestätigte Erfahrungen für diesen Auftrag")

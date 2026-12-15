@@ -17,14 +17,26 @@ import contract
 
 PLAN = (
     (("godot",), "Godot 4.4+ mit Jolt Physics",
+     "Installiere für die Spieltests den Godot-Editor. Jolt ist eingebaut. "
      "Neue Projekte mit tools/jolt.py init Spiel anlegen. tools/godot_receipt.py DATEI.glb IMPORT.json "
      "prüft den Export. tools/jolt.py check Spiel JOLT.json prüft die aktive 3D-Physik im Zielprojekt. "
      "Skeleton3D, Material, UV0, Größe, Animation und Kollisionen in der Spielszene gegenprüfen."),
-    (("referenz", "modell"), "Blender MCP", "scene liest auf Wunsch die offene lokale Szene. Kein Serverstart."),
-    (("modell",), "AutoRemesher", "remesh nur an einer Rohkopie vor UV und Rig. Silhouette und Gelenkloops danach prüfen."),
-    (("uv",), "xatlas", "unwrap nur für untexturierte Rohgeometrie. Vorhandene UVs und Bakes schützen."),
-    (("material", "rig", "godot", "vfx"), "Blender Agent Skills", "verify mit --skills und --blender für den unabhängigen GLB-Rückimport."),
-    (("rig", "godot"), "meshoptimizer", "verify mit --meshopt für eine zusätzliche GLB. Original und Rückimport vergleichen."),
+    (("referenz", "modell"), "Blender MCP",
+     "Optional für scene. Installiere und aktiviere das Add-on in der offenen Blender-Sitzung. "
+     "Der Befehl liest nur die lokale Szenenübersicht und startet keinen Server."),
+    (("modell",), "AutoRemesher",
+     "Optional für remesh. Installiere die CLI mit --target-quads und gib sie mit --exe an. "
+     "Nur an einer Rohkopie vor UV und Rig arbeiten. Silhouette und Gelenkloops danach prüfen."),
+    (("uv",), "xatlas",
+     "Optional für unwrap. Installiere Node.js mit npm und xatlas-wasm@0.2.0. "
+     "Übergib dist/index.mjs mit --wasm. Nur untexturierte Rohgeometrie verwenden. Vorhandene UVs und Bakes schützen."),
+    (("material", "rig", "godot", "vfx"), "Blender Agent Skills",
+     "Optional für den Rückimport. Installiere Blender und entpacke blender-skills. "
+     "Nutze verify mit --skills und --blender. Für die einfache GLB-Prüfung genügt Python."),
+    (("rig", "godot"), "meshoptimizer",
+     "Optional für eine komprimierte Zweitfassung. Verwende bei verify zusätzlich zu --skills und --blender "
+     "eine passende Bibliothek mit --meshopt. Prüfe zuerst, ob Blender sie mitliefert. "
+     "Original und Rückimport vergleichen."),
 )
 
 
@@ -33,8 +45,13 @@ def plan(stage):
 
 
 def scene():
-    # Fester, lesender Befehl für das offizielle Add-on auf dem eigenen Rechner.
-    with socket.create_connection(("127.0.0.1", 9876), timeout=5) as conn:
+    # Ausschließlich die lokale Szenenübersicht abfragen.
+    try:
+        connection = socket.create_connection(("127.0.0.1", 9876), timeout=5)
+    except OSError as exc:
+        raise ValueError(f"{exc} Blender MCP auf Port 9876 nicht erreichbar. "
+                         "Add-on installieren oder lokale Verbindung aktivieren (docs/werkzeuge.md, Abschnitt 1).") from exc
+    with connection as conn:
         conn.sendall(b'{"type":"get_scene_info","params":{}}')
         buf = bytearray()
         while len(buf) < 1024 * 1024:
@@ -77,13 +94,23 @@ def geometry(src):
     return verts, faces
 
 
+def tool_file(path, hint):
+    if not path.is_file():
+        raise ValueError(f"Werkzeugdatei fehlt oder ist nicht zugänglich: {path}. {hint} Siehe docs/werkzeuge.md.")
+    return path.resolve(strict=True)
+
+
 def unwrap(src, output, node, wasm):
     verts, faces = geometry(src)
     tri = [(f[0], f[k], f[k+1]) for f in faces for k in range(1, len(f)-1)]
     adapter = Path(__file__).with_name("xatlas.mjs")
-    proc = subprocess.run([node, str(adapter), str(wasm.resolve(strict=True))],
-                          input=json.dumps(dict(vertices=verts, triangles=tri)),
-                          stdout=subprocess.PIPE, encoding="utf-8", timeout=600, check=True)
+    module = tool_file(wasm, "xatlas-wasm@0.2.0 installieren und --wasm auf dist/index.mjs setzen.")
+    try:
+        proc = subprocess.run([node, str(adapter), str(module)],
+                              input=json.dumps(dict(vertices=verts, triangles=tri)),
+                              stdout=subprocess.PIPE, encoding="utf-8", timeout=600, check=True)
+    except FileNotFoundError as exc:
+        raise ValueError("Node.js mit npm installieren oder --node angeben (docs/werkzeuge.md, Abschnitt 3).") from exc
     data = json.loads(proc.stdout)
     uv, indices = data["uv"], data["indices"]
     if len(indices) != 3*len(tri) or any(type(i) is not int or not 0 <= i < len(uv) for i in indices):
@@ -117,7 +144,8 @@ def remesh(src, output, exe, target):
                 print("v", *v, file=f)
             for face in faces:
                 print("f", *(i+1 for i in face), file=f)
-        subprocess.run([str(exe.resolve(strict=True)), "--input", "in.obj", "--output", "out.obj",
+        cli = tool_file(exe, "AutoRemesher mit --target-quads installieren und die CLI mit --exe angeben.")
+        subprocess.run([str(cli), "--input", "in.obj", "--output", "out.obj",
                         "--report", "report.txt", "--target-quads", str(target)],
                        cwd=where, check=True, stdout=sys.stderr, timeout=1800)
         new_v, new_f = geometry(base / "out.obj")
@@ -127,8 +155,10 @@ def remesh(src, output, exe, target):
 
 
 def skill_import(src, skills, blender):
-    runner = (skills / "blender-core/scripts/run_in_blender.py").resolve(strict=True)
-    env = dict(os.environ, BLENDER_EXE=str(blender.resolve(strict=True)), PYTHONUTF8="1")
+    runner = tool_file(skills / "blender-core/scripts/run_in_blender.py",
+                       "Blender Agent Skills entpacken und den Ordner skills mit --skills angeben.")
+    editor = tool_file(blender, "Blender installieren und die Programmdatei mit --blender angeben.")
+    env = dict(os.environ, BLENDER_EXE=str(editor), PYTHONUTF8="1")
     run = subprocess.run([sys.executable, "-B", str(runner), "--tool", "check_export",
                           "--require-pass", "--", "--file", str(src.resolve(strict=True)),
                           "--require", "uv", "materials", "skin", "animation"],
@@ -166,7 +196,12 @@ def verify(args):
         from meshopt_glb import VertexCodec, compress
         with tempfile.TemporaryDirectory() as tmp:
             candidate = Path(tmp) / "preview.glb"
-            data = compress(src, candidate, VertexCodec(args.meshopt))
+            try:
+                codec = VertexCodec(args.meshopt)
+            except OSError as exc:
+                raise ValueError(f"{exc} meshoptimizer konnte nicht geladen werden. "
+                                 "Bibliothek und --meshopt prüfen (docs/werkzeuge.md, Abschnitt 5).") from exc
+            data = compress(src, candidate, codec)
             check = skill_import(candidate, args.skills, args.blender)
             if check != result["import"]:
                 raise ValueError("Rückimporte weichen ab. Keine Kopie ausgegeben.")
@@ -202,6 +237,7 @@ def register(parser, stages):
 def run(args):
     try:
         if args.step == "plan":
+            print("Installation je Arbeitsschritt in docs/werkzeuge.md. Der Plan installiert nichts.")
             print("\n".join(plan(args.stage)))
             return
         if args.step == "scene":

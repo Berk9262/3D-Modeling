@@ -39,6 +39,32 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("xatlas", out.getvalue())
         self.assertNotIn("AutoRemesher", out.getvalue())
 
+    def test_setup_hints_in_plan_and_prompt(self):
+        for command in (["pipeline", "plan"], ["prompt"]):
+            with patch.object(sys, "argv", ["workflow", *command, "--stage", "uv"]), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                workflow.main()
+            self.assertIn("xatlas-wasm@0.2.0", out.getvalue())
+            self.assertIn("Node.js", out.getvalue())
+            self.assertIn("docs/werkzeuge.md", out.getvalue())
+        self.assertIn("Jolt ist eingebaut", " ".join(pipeline.plan("godot")))
+
+    def test_missing_optional_tools_explain_setup(self):
+        missing = self.root / "missing"
+        with patch.object(pipeline.socket, "create_connection", side_effect=ConnectionRefusedError), \
+                self.assertRaisesRegex(ValueError, "Blender MCP"):
+            pipeline.scene()
+        with self.assertRaisesRegex(ValueError, "AutoRemesher"):
+            pipeline.remesh(self.src, self.output, missing, 100)
+        with self.assertRaisesRegex(ValueError, "xatlas-wasm"):
+            pipeline.unwrap(self.src, self.output, "node", missing)
+        with patch.object(pipeline.subprocess, "run", side_effect=FileNotFoundError), \
+                self.assertRaisesRegex(ValueError, "Node.js"):
+            pipeline.unwrap(self.src, self.output, "node", self.src)
+        with self.assertRaisesRegex(ValueError, "Blender Agent Skills"):
+            pipeline.skill_import(self.src, missing, missing)
+        self.assertFalse(self.output.exists())
+
     def test_scene_only_reads_loopback(self):
         with patch.object(pipeline.socket, "create_connection") as connect:
             sock = connect.return_value.__enter__.return_value

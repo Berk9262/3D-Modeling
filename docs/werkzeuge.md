@@ -1,6 +1,10 @@
 # Werkzeuge für Blender-Charaktere
 
-Wähle die Schritte passend zum Auftrag. Für eine fertig texturierte, geriggte Figur genügen in der Regel die Exportprüfungen in Abschnitt 4, bei Bedarf die Zweitfassung in Abschnitt 5 und für die Spieleinbindung die Godot-Prüfung in Abschnitt 6. Alle Befehle laufen vom Stammordner aus. Der Basisweg braucht Python ab 3.9. Werkzeuge und Lizenzen bleiben bei den verlinkten Originalprojekten. Die Links führen zu den als Schnittstellenreferenz verwendeten Ständen. Die tatsächlich eingesetzten Versionen gehören ins lokale Prüfprotokoll.
+[Zur Installationsübersicht](../README.md#was-muss-ich-installieren)
+
+Installiere nur die Werkzeuge für deinen Arbeitsschritt. Mit `python tools/workflow.py check` prüfst du die Wissenskarten. Mit `python tools/workflow.py pipeline verify .local/figur.glb` prüfst du eine eigene unkomprimierte GLB. Beide Befehle laufen allein mit [Python ab 3.9](https://www.python.org/downloads/).
+
+Für eine fertig texturierte, geriggte Figur genügen in der Regel die Exportprüfungen in Abschnitt 4, bei Bedarf die Zweitfassung in Abschnitt 5 und für die Spieleinbindung die Godot-Prüfung in Abschnitt 6. Alle Befehle laufen vom Stammordner aus. Werkzeuge und Lizenzen bleiben bei den verlinkten Originalprojekten. Die Links führen zu den als Schnittstellenreferenz verwendeten Ständen. Die tatsächlich eingesetzten Versionen gehören ins lokale Prüfprotokoll.
 
 ```sh
 python tools/workflow.py pipeline plan
@@ -11,7 +15,7 @@ Der Plan läuft offline. Kein Schritt installiert etwas, startet einen Server, s
 
 ## 1. Offene Szene lesen
 
-[Blender MCP](https://github.com/ahujasid/mcp-for-blender/tree/7bb410676253997ff174edc08a460f7e49baeeea) ist optional. Installiere das Add-on nach der Anleitung des Projekts, wenn du in einer bereits geöffneten Blender-Sitzung arbeiten willst. Aktiviere die Verbindung für diese Sitzung ausschließlich lokal. Für zusätzliche MCP-Clients empfiehlt sich `BLENDER_MCP_SAFE_MODE=1` und für deaktivierte Telemetrie `DISABLE_TELEMETRY=true`.
+[Blender MCP](https://github.com/ahujasid/mcp-for-blender/tree/7bb410676253997ff174edc08a460f7e49baeeea) ist optional. Für `pipeline scene` installiere das Blender-Add-on des Projekts und aktiviere es in [Blender](https://www.blender.org/download/). Der Befehl spricht das Add-on direkt an. Einen zusätzlichen MCP-Client brauchst du dafür nicht. Aktiviere die Verbindung für diese Sitzung ausschließlich lokal. Für zusätzliche MCP-Clients empfiehlt sich `BLENDER_MCP_SAFE_MODE=1` und für deaktivierte Telemetrie `DISABLE_TELEMETRY=true`.
 
 ```sh
 python tools/workflow.py pipeline scene
@@ -21,7 +25,7 @@ Der Befehl fragt direkt beim Blender-Add-on auf 127.0.0.1, Port 9876, ausschlie�
 
 ## 2. Topologie vor UV und Rig
 
-Nutze [AutoRemesher](https://github.com/huxingyi/autoremesher/tree/1068b15b6297fe530ff4f86a403e1b1365be322e) auf einer Rohkopie, wenn ein dichter Sculpt neue Flächenschleifen braucht. Verwende eine lokale CLI-Version mit Unterstützung für `--target-quads`. Das Beispiel setzt eine ausführbare Datei unter `.local/bin` voraus. Unter Windows den Dateinamen mit `.exe` angeben.
+Nutze [AutoRemesher](https://github.com/huxingyi/autoremesher/tree/1068b15b6297fe530ff4f86a403e1b1365be322e) auf einer Rohkopie, wenn ein dichter Sculpt neue Flächenschleifen braucht. Installiere eine CLI-Version mit Unterstützung für `--target-quads` oder baue sie nach der Anleitung des Projekts. Gib die ausführbare Datei mit `--exe` an. Das Beispiel setzt eine ausführbare Datei unter `.local/bin` voraus. Unter Windows den Dateinamen mit `.exe` angeben.
 
 ```sh
 python tools/workflow.py pipeline remesh .local/roh.obj .local/quads.obj --contract .local/vertrag.json --exe .local/bin/autoremesher --quads 12000
@@ -31,7 +35,7 @@ Die Aufgabe `modell` muss offen sein. Für diesen Schritt und die Abwicklung sin
 
 ## 3. Neue UVs für eine Rohkopie
 
-[xatlas](https://github.com/jpcy/xatlas/tree/f700c7790aaa030e794b52ba7791a05c085faf0c) läuft über [xatlas-wasm](https://github.com/mode777/xatlas-wasm) in Node.js. Die portable Variante lässt sich getrennt vom Python- und Blender-Projekt installieren. Beispiel mit Node.js 24 und npm in einem eigenen Ordner.
+[xatlas](https://github.com/jpcy/xatlas/tree/f700c7790aaa030e794b52ba7791a05c085faf0c) läuft über [xatlas-wasm](https://github.com/mode777/xatlas-wasm) in Node.js. Installiere [Node.js mit npm](https://nodejs.org/en/download) und prüfe `node --version` und `npm --version`. Das folgende Beispiel nutzt Node.js 24 und installiert das Paket in einem eigenen Ordner. Ein separater C++-Build von xatlas entfällt.
 
 ```sh
 npm install --prefix .local/uv --ignore-scripts xatlas-wasm@0.2.0
@@ -56,7 +60,7 @@ Der Runner öffnet Blender separat für `check_export` mit `--require-pass` und 
 
 ## 5. Zusätzliche komprimierte GLB
 
-Nutze die gemeinsam nutzbare Bibliothek von [meshoptimizer](https://github.com/zeux/meshoptimizer/tree/d1118a0a6d2713376923ec142158487102245a79) mit öffentlicher C-API. Beispielsweise liegt sie bei einer Windows-Installation von Blender 5.3.1 unter `blender.shared/meshoptimizer.dll`. Wähle eine vertrauenswürdige Bibliothek mit derselben Architektur wie Python.
+Nutze die gemeinsam nutzbare Bibliothek von [meshoptimizer](https://github.com/zeux/meshoptimizer/tree/d1118a0a6d2713376923ec142158487102245a79) mit öffentlicher C-API. Prüfe zuerst, ob Blender bereits eine passende Bibliothek mitbringt. Beispielsweise liegt sie bei einer Windows-Installation von Blender 5.3.1 unter `blender.shared/meshoptimizer.dll`. Andernfalls kannst du die Bibliothek nach der Projektanleitung mit der CMake-Option `-DMESHOPT_BUILD_SHARED_LIBS=ON` bauen. Übergib mit `--meshopt` die Bibliotheksdatei für dieselbe Architektur wie Python. Für die Vergleichsprüfung brauchst du auch die Werkzeuge aus Abschnitt 4.
 
 ```sh
 python tools/workflow.py pipeline verify .local/figur.glb --skills .local/blender-skills/skills --blender .local/bin/blender --meshopt .local/bin/blender.shared/meshoptimizer.dll --output .local/figur_meshopt.glb
@@ -65,6 +69,8 @@ python tools/workflow.py pipeline verify .local/figur.glb --skills .local/blende
 Der Adapter komprimiert geeignete Vertexdaten ohne Quantisierung. Er dekodiert jeden komprimierten Block zum Bytevergleich. Bilder, Indexfolgen, Bindematrizen und Animation bleiben unkomprimiert. Die separate Datei wird nur ausgegeben, wenn sie kleiner ist und der zweite Blender-Import dieselben Prüfdaten liefert. Bei einer Abweichung bleibt der Standardexport erhalten. Der Zielimporter muss [EXT_meshopt_compression](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_meshopt_compression) unterstützen. Der zweite Puffer ist ein Platzhalter. Für andere Programme nutze die normale GLB. Prüfe die Unterstützung der Kompression separat für die eingesetzte Godot-Version.
 
 ## 6. Die ausgelieferte GLB in Godot 4 prüfen
+
+Installiere den [Godot-Editor ab Version 4.4](https://godotengine.org/download/). [Jolt Physics](https://github.com/jrouwe/JoltPhysics) ist [in Godot integriert](https://docs.godotengine.org/en/4.5/tutorials/physics/using_jolt_physics.html). Ein zusätzliches Plug-in entfällt. Falls der Editor nicht im Suchpfad liegt, gib bei `godot_receipt.py` und `jolt.py check` jeweils `--godot PFAD_ZUM_EDITOR` an. `jolt.py init` schreibt nur die Projekteinstellungen.
 
 ```sh
 python tools/workflow.py prompt --stage godot
@@ -75,3 +81,9 @@ python tools/jolt.py check .local/Spiel .local/jolt.json
 ```
 
 Nutze für die erste Prüfung die unkomprimierte Standarddatei. Prüfe eine zur Auslieferung bestimmte Zweitfassung mit eigenem Bericht. `init` richtet Jolt Physics für neue Projekte ein. `check` startet Godot im vertrauenswürdigen Zielprojekt. Der [Leitfaden für Godot](godot-pruefung.md) erklärt den Laufzeittest und die Spielszene mit GDScript.
+
+## Weitere Projekte und Quellen
+
+- Die [GitHub CLI](https://github.com/cli/cli) brauchst du nur zum direkten Senden von Erfahrungsberichten über `share --submit` oder ein freigegebenes `finish`. Installiere dafür [gh](https://cli.github.com/) und melde dich mit `gh auth login` an. [Beiträge im Browser](../CONTRIBUTING.md#über-den-browser) sind ohne CLI möglich.
+- [actions/checkout](https://github.com/actions/checkout) läuft in der [automatischen Prüfung auf GitHub](../.github/workflows/check.yml). Lokal genügt dafür Python.
+- [Dream Loop](https://github.com/achimala/dream-loop) liefert eine Methode für den Bildvergleich. [Tripo](produktion.md) ist eine optionale externe Dienstleistung. Die [glTF-Spezifikation](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_meshopt_compression) beschreibt das Kompressionsformat. Der Workflow lädt diese Quellen nicht als Software.

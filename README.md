@@ -2,6 +2,24 @@
 
 Ein offener Arbeitsablauf für Artists und KI-Assistenten, die aus Character-Sheets editierbare Blender-Modelle und Spielfiguren für Godot 4 bauen. Die gemeinsame Wissenssammlung enthält konkrete Produktionsfehler, ihre Korrektur und einen Wiederholungstest. Beim Erzeugen des nächsten Prompts werden die passenden Karten direkt eingelesen.
 
+## Was muss ich installieren?
+
+**Für die Prompts, Wissenskarten und die einfache GLB-Prüfung genügt [Python ab 3.9](https://www.python.org/downloads/).** Dafür brauchst du keine zusätzlichen Python-Pakete und musst kein fremdes Repository klonen. Die [Sheet-Vorlagen](docs/sheet-start.md) kannst du direkt im Browser lesen.
+
+| Was möchtest du tun? | Was brauchst du dafür? |
+| --- | --- |
+| Figuren modellieren und als GLB exportieren | [Blender](https://www.blender.org/download/) mit glTF-Exporter |
+| Spielfiguren importieren und die Physik prüfen | [Godot 4.4 oder neuer](https://godotengine.org/download/) mit **eingebauter Jolt Physics**. Eine separate Jolt-Installation entfällt. |
+| Eine offene Blender-Szene auslesen | Optional das Add-on [Blender MCP](https://github.com/ahujasid/mcp-for-blender) |
+| Die Topologie einer Rohkopie neu aufbauen | Optional die Kommandozeilenversion von [AutoRemesher](https://github.com/huxingyi/autoremesher) |
+| Neue UVs für eine Rohkopie erzeugen | Optional [Node.js mit npm](https://nodejs.org/en/download) und [xatlas-wasm](https://github.com/mode777/xatlas-wasm). Das Paket enthält die benötigte [xatlas](https://github.com/jpcy/xatlas)-Funktionalität. |
+| Eine animierte GLB automatisch in Blender zurücklesen | Optional [Blender Agent Skills](https://github.com/EL4CTEO/blender-skills) und Blender |
+| Zusätzlich eine komprimierte GLB prüfen | Zum automatischen Rückimport kommt die Bibliothek [meshoptimizer](https://github.com/zeux/meshoptimizer) hinzu. |
+
+**[Einrichtung und Befehle je Werkzeug](docs/werkzeuge.md)** · Mit `python tools/workflow.py pipeline plan --stage uv` siehst du zum Beispiel die Voraussetzungen für UVs. Der Plan installiert nichts.
+
+Für Beiträge über die Kommandozeile brauchst du eine angemeldete [GitHub CLI](https://cli.github.com/). Alternativ kannst du [das Formular im Browser](CONTRIBUTING.md#über-den-browser) verwenden.
+
 ## Mit einer Idee beginnen
 
 Für deine erste Figur genügt ein Satz. Kopiere den [Prompt für die sechs Ansichten](prompts/sheets/01-ansichten.md) in deinen Bildassistenten. Ohne eigene Beschreibung entsteht Luma, eine einfache Motte. Mit dem gewählten Bild erstellst du anschließend ein Modellierblatt und ein Materialblatt. Für bekleidete Figuren gibt es drei eigene Vorlagen zu Grundkörper, Kleidung und Ausrüstung.
@@ -38,7 +56,7 @@ Bei bestehenden Projekten entfällt `init`. Führe `check` nur in vertrauenswür
 
 ## Lokale Werkzeuge nach Arbeitsschritt
 
-Mit `python tools/workflow.py pipeline plan` siehst du, wann Blender MCP, AutoRemesher, xatlas, Blender Agent Skills und meshoptimizer helfen. Der Prompt zeigt die zur Phase passenden Schritte. Die [Anleitung mit den fünf Projekten](docs/werkzeuge.md) erklärt Installation, Aufgabenverträge und Rückimport. Die Basistests laufen ohne zusätzliche Pakete.
+Mit `python tools/workflow.py pipeline plan` siehst du, wann Blender MCP, AutoRemesher, xatlas, Blender Agent Skills und meshoptimizer helfen. Der Prompt zeigt die zur Phase passenden Schritte. Die [Anleitung für die optionalen Werkzeuge](docs/werkzeuge.md) erklärt Installation, Aufgabenverträge und Rückimport. Die Basistests laufen ohne zusätzliche Pakete.
 
 ```sh
 python tools/workflow.py pipeline plan --stage uv

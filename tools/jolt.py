@@ -39,7 +39,7 @@ def editor_path(requested):
     editor = requested or os.getenv("GODOT") or shutil.which("godot4") or "godot"
     found = shutil.which(editor)
     if not found:
-        raise ValueError("Supply the Godot editor with --godot.")
+        raise ValueError("Godot-Editor ab 4.4 installieren oder mit --godot angeben. Jolt ist eingebaut. Siehe docs/godot-pruefung.md.")
     path = Path(found).resolve()
     if os.name == "nt" and path.stem.endswith("_console"):
         # The console launcher invokes the adjacent editor asynchronously.
