@@ -2,6 +2,10 @@
 
 Ein offener Arbeitsablauf für Artists und KI-Assistenten, die aus Character-Sheets editierbare Blender-Modelle und Spielfiguren für Godot 4 bauen. Die gemeinsame Wissenssammlung enthält konkrete Produktionsfehler, ihre Korrektur und einen Wiederholungstest. Beim Erzeugen des nächsten Prompts werden die passenden Karten direkt eingelesen.
 
+## Qualitätsstandard für jede Figur
+
+Wähle im [Methodenkatalog](docs/methoden.md) passende Verfahren für deinen Stil und dein Zielgerät. Der [Qualitätsstandard mit Beispielprotokoll](docs/qualitaet.md) zeigt, wie du das Ergebnis prüfst. Mit `python tools/workflow.py prompt --stage rig` erhältst du zum Beispiel die Prüfungen für Fußkontakt, Waffenanker und Bewegungsübergänge. Ohne `--stage` erscheinen alle sieben Phasen.
+
 ## Was muss ich installieren?
 
 **Für die Prompts, Wissenskarten und die einfache GLB-Prüfung genügt [Python ab 3.9](https://www.python.org/downloads/).** Dafür brauchst du keine zusätzlichen Python-Pakete und musst kein fremdes Repository klonen. Die [Sheet-Vorlagen](docs/sheet-start.md) kannst du direkt im Browser lesen.

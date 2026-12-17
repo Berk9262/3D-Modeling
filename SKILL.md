@@ -9,6 +9,10 @@ Lies zuerst den Auftrag und die bestätigten Methoden in `knowledge/*.json`. Wä
 
 **Wenn die Idee noch kein Sheet hat**, führe die Person mit den [sechs fertigen Sheet-Prompts](docs/sheet-start.md) durch die Bilderstellung. Für Kreaturen und Roboter erzeuge nacheinander Gesamtansichten, Modellierdetails sowie Material und Effekte. Bei Menschen mit Wechselkleidung verwende Grundkörper, Kleidung und Ausrüstung. Gib zu jedem Folgebild die freigegebenen Vorgängerbilder mit. Prüfe vor dem Modellieren Seitenmerkmale, Körpervolumen und Teilanzahl. Sind bereits Sheets vorhanden, ergänze nur die Ansichten oder Details, die für den Auftrag fehlen. Die [Produktionsbeispiele](docs/charakterreihen.md) zeigen die Entscheidungen je Figurenfamilie.
 
+## Qualitätsstandard
+
+Wende den [Qualitätsstandard](docs/qualitaet.md) auf die beauftragten Phasen an. Wähle aus dem [Methodenkatalog](docs/methoden.md) nach Stil, Zielgerät und Budget. Trenne geplante, umgesetzte und tatsächlich geprüfte Methoden. Halte offene Grenzen fest. Unterscheide Blender, Godot und Nachbearbeitung.
+
 ## Aufgabenverträge und Freigabe
 
 Führe jeden Arbeitsschritt als Aufgabenvertrag. Halte vor Beginn Eingaben, geschützte Merkmale, zuständigen Agenten, erlaubten Umfang, Lieferobjekt und messbare Abnahmekriterien fest. Lege pro Figur mit `python tools/contract.py init .local/vertrag.json FIGUR` einen lokalen Vertrag an. Passe die Rollen an. Prüfe mit `python tools/contract.py before .local/vertrag.json AUFGABE` den betroffenen Auftrag. Ohne Repository führe dieselben Felder und Prüfungen im Arbeitsprotokoll.

@@ -14,6 +14,25 @@ import workflow
 
 
 class KnowledgeTests(unittest.TestCase):
+    def test_quality_sections_in_generated_prompts(self):
+        for stage in (None, *workflow.STAGES):
+            args = ["workflow", "prompt"] + (["--stage", stage] if stage else [])
+            out = io.StringIO()
+            with self.subTest(stage=stage), patch.object(sys, "argv", args), contextlib.redirect_stdout(out):
+                workflow.main()
+                self.assertIn("## Qualitätsprüfung", out.getvalue())
+                for phase in workflow.STAGES:
+                    self.assertEqual(out.getvalue().count(f"### Prüfung für {phase}\n"),
+                                     int(stage is None or stage == phase))
+
+    def test_quality_missing_phase(self):
+        with tempfile.TemporaryDirectory() as work, patch.object(workflow, "ROOT", Path(work)):
+            docs = Path(work) / "docs"
+            docs.mkdir()
+            (docs / "qualitaet.md").write_text("# Test\n## Anwendung\nBeleg", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "referenz"):
+                workflow.quality_prompt()
+
     def test_six_sheet_commands_display_distinct_copyable_templates(self):
         outputs = set()
         for series in ("figur", "kleidung"):
@@ -33,6 +52,9 @@ class KnowledgeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             (root/"knowledge").mkdir()
+            (root/"docs").mkdir()
+            guide = workflow.ROOT / "docs" / "qualitaet.md"
+            (root/"docs"/guide.name).write_bytes(guide.read_bytes())
             (root/"SKILL.md").write_text("---\nname: example\n---\nTest",encoding="utf-8")
             card = dict(workflow.library()[0],id="probelauf",stage="rig",title="Neuer unabhängiger Test")
             (root/"knowledge/probelauf.json").write_text(json.dumps(card),encoding="utf-8")

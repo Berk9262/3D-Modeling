@@ -86,6 +86,23 @@ def share(card):
                    input=body.encode("utf-8"), check=True)
 
 
+def quality_prompt(stage=None):
+    guide = (ROOT / "docs" / "qualitaet.md").read_text(encoding="utf-8")
+    sections = {}
+    for block in guide.split("\n## ")[1:]:
+        title, _, body = block.partition("\n")
+        if title in sections or not body.strip():
+            raise ValueError(f"Qualitätsstandard: doppelter oder leerer Abschnitt {title}")
+        sections[title] = body.strip()
+    for title in ("Anwendung", *STAGES):
+        if title not in sections:
+            raise ValueError(f"Qualitätsstandard: Abschnitt {title} fehlt")
+    phases = (stage,) if stage else STAGES
+    return "\n\n".join(["## Qualitätsprüfung", sections["Anwendung"]] + [
+        f"### Prüfung für {phase}\n\n{sections[phase]}" for phase in phases
+    ]).replace("](aufgabenvertrag.md)", "](docs/aufgabenvertrag.md)")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
@@ -137,6 +154,7 @@ def main():
         return
     cards = library()
     if args.action == "check":
+        quality_prompt()
         print(f"{len(cards)} Wissenskarten geprüft.")
         return
     selected = [c for c in cards if not args.stage or c["stage"]==args.stage]
@@ -145,6 +163,7 @@ def main():
             print(f"{card['stage']:8} {card['id']}  {card['title']}")
     else:
         print((ROOT / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[2].strip())
+        print("\n" + quality_prompt(args.stage))
         print("\n## Werkzeuge und Voraussetzungen für diese Phase")
         for entry in pipeline.plan(args.stage):
             print("- " + entry)
