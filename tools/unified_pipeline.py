@@ -14,7 +14,6 @@ TOOLS = ROOT / "tools"
 MANIFEST = ROOT / "pipeline/repositories.json"
 DEFAULT_STORE = Path(r"D:\Claude\Claude\repositories") if os.name == "nt" else Path.home() / "gamedev-repositories"
 STAGES = {
-    "trellis": ("TRELLIS.2", (".png", ".jpg", ".jpeg", ".webp"), ".glb"),
     "obj": (None, (".glb", ".blend", ".fbx"), ".obj"),
     "lowpoly": ("MeshAnythingV2", (".obj",), ".obj"),
     "skeleton": ("UniRig", (".glb", ".obj"), ".fbx"),
@@ -32,8 +31,8 @@ def digest(path):
 
 def repos():
     rows = json.loads(MANIFEST.read_text(encoding="utf-8"))["repositories"]
-    if len(rows) != 10 or len({r["name"] for r in rows}) != 10:
-        raise ValueError("Expected ten distinct repositories")
+    if len(rows) != 9 or len({r["name"] for r in rows}) != 9 or any(r["name"] == "TRELLIS.2" for r in rows):
+        raise ValueError("Expected nine distinct repositories without TRELLIS.2")
     for r in rows:
         if (not re.fullmatch(r"[A-Za-z0-9._-]+", r["name"])
                 or r["url"] != "https://github.com/Berk9262/" + r["name"] + ".git"
@@ -125,10 +124,7 @@ def stage(args):
         raise ValueError("Specify a separate pre-installed Conda environment with --env")
     prefix = ["conda", "run", "--no-capture-output", "-n", args.env] if tool else []
     target = None
-    if args.stage == "trellis":
-        command = prefix + ["python", str(TOOLS / "unified_trellis.py"), str(src), str(output)]
-        env["PYTHONPATH"] = str(cwd)
-    elif args.stage == "lowpoly":
+    if args.stage == "lowpoly":
         # candidate is deliberately geometry-only, normalized and not texture-preserving
         work = output.parent / (output.stem + "-meshanything")
         work.mkdir()
