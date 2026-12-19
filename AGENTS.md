@@ -11,3 +11,7 @@ Godot 4 ist die einzige Zielengine. Für alle neuen 3D-Charaktere gilt die einge
 - Bei einer großen Abweichung fragt die Leitung die Person vor der Änderung. Bis zur ausdrücklichen Entscheidung bleibt der betreffende Auftrag gesperrt. Die GitHub-Freigabe betrifft ausschließlich Erfahrungsberichte.
 - Nur die Leitung startet den Abschlussrender nach erfolgreichem Vertragscheck. Unteraufträge, Tests und Hilfsskripte dürfen keine Zwischenbilder rendern.
 - Das Protokoll und die Quelldateien bleiben lokal. Für Änderungen an den Werkzeugen laufen `python tools/workflow.py check` und `python -m unittest discover -s tests -v`.
+
+## Repo-übergreifende Pipeline
+
+Bei Aufgaben, die externe KI-Werkzeuge oder Godot-Spielsysteme betreffen, zuerst [docs/unified-pipeline.md](docs/unified-pipeline.md) und `pipeline/repositories.json` lesen. Mit `python tools/unified_pipeline.py doctor` Verfügbarkeit prüfen. Für Godot-Spielentwicklungsaufgaben nach Prüfung des lokal gepinnten `awesome-gamedev-agent-skills/router/SKILL.md` den passenden Skill wählen; Godot bleibt Zielengine. Dream-Loop (`dream-loop/SKILL.md`) dient als visuelle Gegenprüfung erst nach Vertragsfreigabe des Abschlussrenders; der bestehende Renderablauf, lokale Wissenskarten und Freigabegrenzen gelten weiterhin. Kein kostenpflichtiger Dienst und keine Installation oder Ausführung fremder Skills ohne ausdrückliche Freigabe. Die Adapter liefern Kandidaten, nicht bestandene Qualitätsprüfung. Bei Werkzeugänderungen auch `python -m unittest discover -s tests -p test_unified_pipeline.py -v` ausführen.
