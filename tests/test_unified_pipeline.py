@@ -13,7 +13,9 @@ spec.loader.exec_module(p)
 
 class TestUnified(unittest.TestCase):
     def test_lock(self):
-        self.assertEqual(len(p.repos()), 10)
+        self.assertEqual(len(p.repos()), 9)
+        self.assertNotIn("TRELLIS.2", p.repos())
+        self.assertNotIn("trellis", p.STAGES)
         self.assertEqual(p.repos()["3D-Modeling"]["role"], "hub")
     def test_approval(self):
         with tempfile.TemporaryDirectory() as d:
