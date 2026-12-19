@@ -186,6 +186,7 @@ In einem vertrauenswürdigen Projekt mit installiertem Plugin und bereits import
 Prüft Registrierung, importierte Ressourcenklasse sowie play/stop/is_playing. In der Testumgebung ohne Plugin gab die Probe korrekt `ok: false` und `EffekseerForGodot4 not loaded` aus. Ein positiver Laufzeittest mit Effekt und sichtbare Wirkung sind offen. API: https://effekseer.github.io/Help_Godot/v4/en/api-reference.html
 
 
-## CPU-Diagnose Blitz-Minotaurus
 
-[Technischer Testbericht, 19.12.2026](blitz-minotaurus-e2e.md). Die Laufzeitprüfung des Diagnosemodells war erfolgreich, die Referenzfreigabe und Effekseer-Prüfung nicht. GPU-Stufen sind optional und wurden nicht ausgeführt.
+## CPU-first
+
+Für Rechner ohne geeignete GPU wird der Blender-Pfad genutzt; GPU-Adapter bleiben optional. Projektbezogene Testmodelle und Berichte bleiben privat.
