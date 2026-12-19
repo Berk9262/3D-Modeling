@@ -2,12 +2,6 @@
   "version": 1,
   "repositories": [
     {
-      "name": "TRELLIS.2",
-      "url": "https://github.com/Berk9262/TRELLIS.2.git",
-      "commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd",
-      "role": "gpu"
-    },
-    {
       "name": "MeshAnythingV2",
       "url": "https://github.com/Berk9262/MeshAnythingV2.git",
       "commit": "461d3b6ed750ab3443281b2e4a0e30e8ee98097e",
