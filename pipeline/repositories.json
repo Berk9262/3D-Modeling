@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "name": "TRELLIS.2",
+      "url": "https://github.com/Berk9262/TRELLIS.2.git",
+      "commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd",
+      "role": "gpu"
+    },
+    {
+      "name": "MeshAnythingV2",
+      "url": "https://github.com/Berk9262/MeshAnythingV2.git",
+      "commit": "461d3b6ed750ab3443281b2e4a0e30e8ee98097e",
+      "role": "gpu_optional_lod"
+    },
+    {
+      "name": "UniRig",
+      "url": "https://github.com/Berk9262/UniRig.git",
+      "commit": "6793c6640ff01c8fb389f3993434124bb43d2933",
+      "role": "gpu_optional_rig"
+    },
+    {
+      "name": "dream-loop",
+      "url": "https://github.com/Berk9262/dream-loop.git",
+      "commit": "9bddb901f7d071cfefdd21e264267c757177a9df",
+      "role": "codex_skill"
+    },
+    {
+      "name": "JoltPhysics",
+      "url": "https://github.com/Berk9262/JoltPhysics.git",
+      "commit": "879106b09be5a88bc68a6316ee5acabd5d28934b",
+      "role": "godot_builtin_reference"
+    },
+    {
+      "name": "Effekseer",
+      "url": "https://github.com/Berk9262/Effekseer.git",
+      "commit": "b5700082b49bc5f919610880dafddc90211a9a4e",
+      "role": "effect_authoring"
+    },
+    {
+      "name": "EffekseerForGodot4",
+      "url": "https://github.com/Berk9262/EffekseerForGodot4.git",
+      "commit": "8706d2917c2487efac3a4943c16a10dfcfc5b127",
+      "role": "godot_plugin"
+    },
+    {
+      "name": "recastnavigation",
+      "url": "https://github.com/Berk9262/recastnavigation.git",
+      "commit": "9f4ce64458dfae86e1239c525ddc219c4e9e06f1",
+      "role": "godot_builtin_reference"
+    },
+    {
+      "name": "awesome-gamedev-agent-skills",
+      "url": "https://github.com/Berk9262/awesome-gamedev-agent-skills.git",
+      "commit": "47ad654288b1dfa9056d8109af64e0e337e9e4d9",
+      "role": "codex_router"
+    },
+    {
+      "name": "3D-Modeling",
+      "url": "https://github.com/Berk9262/3D-Modeling.git",
+      "commit": "a359cb9fbb7d86af957b5e3eb76fc9fb01725790",
+      "role": "hub"
+    }
+  ]
+}
