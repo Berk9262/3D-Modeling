@@ -108,4 +108,4 @@ Workflow, Skripte und Wissenskarten stehen unter der [MIT-Lizenz](LICENSE).
 
 ## Gemeinsame Blender-, Godot- und Codex-Pipeline
 
-[Einrichtung und Lebenszyklus für alle zehn Repositories](docs/unified-pipeline.md). `python tools/unified_pipeline.py plan` zeigt den versionierten Quellcode-Lock; `doctor` prüft die lokale Verfügbarkeit. Die optionalen GPU-Adapter und Blender-Übergaben erzeugen Kandidaten mit SHA-256-Belegen, keine automatische Qualitätsfreigabe. Der bestehende Charakterworkflow bleibt unverändert.
+[Einrichtung und Lebenszyklus für alle neun aktiven Repositories](docs/unified-pipeline.md). `python tools/unified_pipeline.py plan` zeigt den versionierten Quellcode-Lock; `doctor` prüft die lokale Verfügbarkeit. Die optionalen GPU-Adapter und Blender-Übergaben erzeugen Kandidaten mit SHA-256-Belegen, keine automatische Qualitätsfreigabe. Der bestehende Charakterworkflow bleibt unverändert.
