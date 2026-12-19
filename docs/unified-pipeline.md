@@ -1,6 +1,6 @@
 # Gemeinsame Blender → Godot → Codex Pipeline
 
-Diese Erweiterung verbindet die zehn Repositories über einen versionierten
+Diese Erweiterung verbindet die neun aktiven Repositories über einen versionierten
 Quellcode-Lock, isolierte Werkzeugumgebungen, geprüfte Dateihandoffs und die
 bestehenden Aufgabenverträge. Sie ist kein monolithisches KI-Modell. Die Forks
 bleiben unverändert. Kein kostenpflichtiger API-Aufruf, kein automatisches
@@ -14,7 +14,6 @@ oder Ausführen fremder Skills.
 | 3D-Modeling | Zentraler Orchestrator, Aufgabenvertrag, Wissenskarten, UV-/Importprüfung | Sheets, GLB, Berichte |
 | awesome-gamedev-agent-skills | Codex-Router für Godot, Game Loop/Playtests | Agentenplan, Spieltest |
 | dream-loop | Visueller Kritiker nach technischer Freigabe | Abschlussbild und Befund |
-| TRELLIS.2 | Optionales Bild-zu-3D | Roh-GLB mit PBR |
 | MeshAnythingV2 | Optionaler Low-Poly-Kandidat oder LOD | Normalisiertes OBJ ohne Originalmaterial |
 | UniRig | Optionales Skelett, Skinning, Merge | FBX, dann GLB |
 | JoltPhysics | Referenzquellcode; Godot 4.4+ nutzt eingebautes Jolt | Physikbericht |
@@ -26,8 +25,7 @@ Die im Lock erfassten Commits sind der überprüfte Ausgangspunkt, **kein**
 Kompatibilitäts- oder Sicherheitszertifikat. Release-Binaries und Modellgewichte
 sind separat zu versionieren und zu prüfen. Jolt/Recast-Forks werden nicht in
 Godot hineinkompiliert. Blender ist der Master für finale Form, Maße, UV,
-Material, Rig und Animation. TRELLIS generiert aus einem Einzelbild, nicht aus
-einem pixelgenauen Sechsansichten-Satz.
+Material, Rig und Animation. TRELLIS.2 ist auf Nutzerwunsch aus dem aktiven Lock und CLI entfernt; der Fork bleibt erhalten.
 
 ## Start
 
@@ -37,13 +35,13 @@ Im Stammordner dieses Repositories mit Python 3.9+:
     python tools/unified_pipeline.py doctor
     python tools/unified_pipeline.py sync
 
-Der letzte Befehl klont die neun Abhängigkeiten auf die fixierten Commits,
+Der letzte Befehl klont die acht Abhängigkeiten auf die fixierten Commits,
 überschreibt keine bestehenden Checkouts und installiert keine Dependencies.
 Windows nutzt standardmäßig D:\Claude\Claude\repositories; unter Linux/WSL
 kann `--store /mnt/d/Claude/Claude/repositories` **vor** dem Unterbefehl
 gesetzt werden. Ein nicht erreichbares Repository stoppt den Pull; kein TLS-Bypass.
 Bevor du Submodule nachinstallierst, prüfe .gitmodules und die jeweiligen Lizenzen:
-Trellis und EffekseerForGodot4 benötigen ggf. `git submodule update --init --recursive`
+EffekseerForGodot4 benötigt ggf. `git submodule update --init --recursive`
 im jeweiligen Checkout. Nachträgliche Versionswechsel müssen bewusst im Lock
 aktualisiert und neu geprüft werden. Der Hub selbst wechselt nie den Branch.
 
@@ -51,9 +49,6 @@ aktualisiert und neu geprüft werden. Der Hub selbst wechselt nie den Branch.
 
 Aus den README-Dateien der fixierten Projekte:
 
-- TRELLIS.2: Linux (Windows allenfalls WSL nach Kompatibilitätstest), NVIDIA
-  mindestens 24 GB VRAM, CUDA 12.4 empfohlen, Conda-Umgebung trellis2.
-  Siehe setup.sh und upstream README für die konkreten Optionen.
 - MeshAnythingV2: getestet auf Ubuntu 22, CUDA 11.8; eigene Conda-Umgebung
   MeshAnythingV2 mit Python 3.10.13 und PyTorch 2.1.1. Maximal ca. 1600
   Flächen laut README, daher kein 10k-High/Mid-Poly-Retopo-Ersatz.
@@ -85,8 +80,7 @@ herunterzuladen, aber keine kostenpflichtige API. Nicht als Netzwerksandbox vers
 2. Vertrag mit `python tools/contract.py init .local/vertrag.json FIGUR`,
    bestehende Prüfungen und Wissenskarten mit `workflow.py prompt`. Bei
    komplexen Formen erst Grundkörper/Mirror, dann separate Anbauten.
-3. Rohmodell: optional TRELLIS aus einem freigegebenen Einzelbild oder
-   direkt in Blender bauen. Vor Topologie die Proportionen prüfen.
+3. Rohmodell direkt in Blender bauen oder ein vorhandenes freigegebenes Mesh importieren. Vor Topologie die Proportionen prüfen.
 4. MeshAnything nur für bewusst einfache LODs. Eingabe OBJ mit +Y als
    Up-Achse, keine Materialerhaltung versprochen. Output ist normalisiert.
    In Blender Maßstab, Silhouette, Gelenke, UV und Texturbake aus dem
@@ -116,8 +110,7 @@ Prüfung separat im bestehenden Aufgabenvertrag. Für ein neues Ergebnis
 immer einen neuen Pfad verwenden. Log und JSON-Receipt enthalten Kommando,
 Input-/Output-Hash und Status; candidate_created ist niemals Qualitäts-PASS.
 
-    python tools/unified_pipeline.py hash .local/front.png
-    python tools/unified_pipeline.py stage trellis .local/front.png .local/raw.glb --env trellis2 --approved-sha INPUT_SHA
+    python tools/unified_pipeline.py hash .local/raw.glb
     python tools/unified_pipeline.py stage blend .local/raw.glb .local/master-v1.blend --approved-sha INPUT_SHA
     python tools/unified_pipeline.py stage export .local/master-v1.blend .local/mesh.glb --approved-sha INPUT_SHA
 
@@ -191,3 +184,8 @@ In einem vertrauenswürdigen Projekt mit installiertem Plugin und bereits import
     godot --headless --path .local/Spiel --script ABSOLUTE_PATH/tools/unified_vfx.gd --quit-after 120 -- res://effects/hit.efkefc ABSOLUTE_REPORT.json
 
 Prüft Registrierung, importierte Ressourcenklasse sowie play/stop/is_playing. In der Testumgebung ohne Plugin gab die Probe korrekt `ok: false` und `EffekseerForGodot4 not loaded` aus. Ein positiver Laufzeittest mit Effekt und sichtbare Wirkung sind offen. API: https://effekseer.github.io/Help_Godot/v4/en/api-reference.html
+
+
+## CPU-Diagnose Blitz-Minotaurus
+
+[Technischer Testbericht, 19.12.2026](blitz-minotaurus-e2e.md). Die Laufzeitprüfung des Diagnosemodells war erfolgreich, die Referenzfreigabe und Effekseer-Prüfung nicht. GPU-Stufen sind optional und wurden nicht ausgeführt.
