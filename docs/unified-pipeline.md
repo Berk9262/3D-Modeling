@@ -183,3 +183,11 @@ Godot-Partikel als getrennte Alternative zulassen, nicht als Effekseer-PASS.
   Godot-4.8-Testszene ausgeführt: JoltPhysicsDirectSpaceState3D aktiv,
   60 Physikticks/s, Bodenkontakt PASS, Endhöhe 0,5000005 m bei Soll 0,5 m.
   Kein Nachweis für eine tatsächliche Figur oder ein konkretes Spiel.
+
+### Effekseer-Laufzeitprobe
+
+In einem vertrauenswürdigen Projekt mit installiertem Plugin und bereits importiertem Effekt:
+
+    godot --headless --path .local/Spiel --script ABSOLUTE_PATH/tools/unified_vfx.gd --quit-after 120 -- res://effects/hit.efkefc ABSOLUTE_REPORT.json
+
+Prüft Registrierung, importierte Ressourcenklasse sowie play/stop/is_playing. In der Testumgebung ohne Plugin gab die Probe korrekt `ok: false` und `EffekseerForGodot4 not loaded` aus. Ein positiver Laufzeittest mit Effekt und sichtbare Wirkung sind offen. API: https://effekseer.github.io/Help_Godot/v4/en/api-reference.html
