@@ -1,0 +1,9 @@
+# Optional. pygarment comes from the pinned submodule, not PyPI.
+numpy<2
+scipy
+PyYAML>=6
+svgwrite
+svgpathtools
+psutil
+matplotlib
+CairoSVG

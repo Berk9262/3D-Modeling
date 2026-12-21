@@ -4,6 +4,8 @@
 
 Installiere nur die Werkzeuge für deinen Arbeitsschritt. Mit `python tools/workflow.py check` prüfst du die Wissenskarten. Mit `python tools/workflow.py pipeline verify .local/figur.glb` prüfst du eine eigene unkomprimierte GLB. Beide Befehle laufen allein mit [Python ab 3.9](https://www.python.org/downloads/).
 
+Bei genähter Kleidung führt der [GarmentCode-Ablauf](kleidung.md) durch die Schnittprüfung, das optionale Git-Submodul, den JSON-Export und die Kontaktmessung. Mit `python tools/workflow.py pipeline garment examples/mantel.json` prüfst du das mitgelieferte Muster ohne Installation.
+
 Für eine fertig texturierte, geriggte Figur genügen in der Regel die Exportprüfungen in Abschnitt 4, bei Bedarf die Zweitfassung in Abschnitt 5 und für die Spieleinbindung die Godot-Prüfung in Abschnitt 6. Alle Befehle laufen vom Stammordner aus. Werkzeuge und Lizenzen bleiben bei den verlinkten Originalprojekten. Die Links führen zu den als Schnittstellenreferenz verwendeten Ständen. Die tatsächlich eingesetzten Versionen gehören ins lokale Prüfprotokoll.
 
 ```sh

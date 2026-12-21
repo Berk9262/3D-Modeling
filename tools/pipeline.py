@@ -24,6 +24,10 @@ PLAN = (
     (("referenz", "modell"), "Blender MCP",
      "Optional für scene. Installiere und aktiviere das Add-on in der offenen Blender-Sitzung. "
      "Der Befehl liest nur die lokale Szenenübersicht und startet keinen Server."),
+    (("referenz", "modell", "uv", "material", "rig", "godot"), "GarmentCode",
+     "Für genähte Kleidung mit pipeline garment die Schnittteile in cm und Nahtpaare prüfen. "
+     "Für den Export das Submodul external/GarmentCode und requirements-garment.txt einrichten "
+     "(docs/kleidung.md). Fadenlauf, geschlossene Nähte und Kontakt in Extremposen prüfen."),
     (("modell",), "AutoRemesher",
      "Optional für remesh. Installiere die CLI mit --target-quads und gib sie mit --exe an. "
      "Nur an einer Rohkopie vor UV und Rig arbeiten. Silhouette und Gelenkloops danach prüfen."),
@@ -217,6 +221,10 @@ def register(parser, stages):
     steps = parser.add_subparsers(dest="step", required=True)
     steps.add_parser("plan").add_argument("--stage", choices=stages)
     steps.add_parser("scene", help="Szenenübersicht vom lokalen MCP-Add-on lesen")
+    p = steps.add_parser("garment", help="Kleidung prüfen und optional mit GarmentCode ausgeben")
+    p.add_argument("src", type=Path, help="Schnittteile in cm und Nahtpaare")
+    p.add_argument("output", type=Path, nargs="?", help="Neuer JSON-Schnitt, ohne Ziel nur Eingabe prüfen")
+    p.add_argument("--contract", type=Path, help="Für den Export geöffneter Modellauftrag")
     for step in ("remesh", "unwrap"):
         p = steps.add_parser(step)
         p.add_argument("src", type=Path)
@@ -242,6 +250,13 @@ def run(args):
             return
         if args.step == "scene":
             result = scene()
+        elif args.step == "garment":
+            import garment
+            if args.output is not None:
+                if not args.contract:
+                    raise ValueError("Der GarmentCode-Export benötigt --contract für den Modellauftrag.")
+                contract.validate(contract.read(args.contract), before="modell")
+            result = garment.export(args.src, args.output)
         elif args.step == "verify":
             result = verify(args)
         else:

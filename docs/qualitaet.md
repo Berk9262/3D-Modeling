@@ -10,27 +10,27 @@ Bei jeder Figur gilt dieselbe Frage. Was soll auf dem Zielgerät aus der vorgese
 
 ## referenz
 
-**Silhouette und Maßstab.** Markiere Boden, Scheitel, Gelenke und sichtbare Seitenmerkmale in Front, Profil und Rücken. Vergleiche Breiten und Tiefen bei gleicher Höhe. Notiere verdeckte Punkte als unsicher. Prüfe, ob Waffe, Gesicht und Angriffsrichtung aus der Spielkamera getrennt erkennbar sind. Bewahre die neutrale Messpose.
+**Silhouette und Maßstab.** Markiere Boden, Scheitel, Gelenke und sichtbare Seitenmerkmale in Front, Profil und Rücken. Vergleiche Breiten und Tiefen bei gleicher Höhe. Notiere verdeckte Punkte als unsicher. Prüfe, ob Waffe, Gesicht und Angriffsrichtung aus der Spielkamera getrennt erkennbar sind. Bewahre die neutrale Messpose. Miss bei Kleidung Bund, Überdeckung, Schlitze und Länge pro Körperseite.
 
 ## modell
 
-**Form und Geometrie.** Prüfe zuerst die Außenkontur, dann Gelenkspalten und Ausrüstung in Extremposen. Nutze Bevel für sichtbare Kanten und gezielte Normalen für Lichtverläufe. Erhalte gewollte Low-Poly-Flächen. Vergleiche Dreiecke vor und nach Modifikatoren sowie im Export. Prüfe LOD-Wechsel aus Spielentfernung auf springende Konturen.
+**Form und Geometrie.** Prüfe zuerst die Außenkontur, dann Gelenkspalten und Ausrüstung in Extremposen. Nutze Bevel für sichtbare Kanten und gezielte Normalen für Lichtverläufe. Erhalte gewollte Low-Poly-Flächen. Vergleiche Dreiecke vor und nach Modifikatoren sowie im Export. Prüfe LOD-Wechsel aus Spielentfernung auf springende Konturen. Prüfe bei genähter Kleidung die GarmentCode-Schnittpunkte in cm und die Richtung jedes Nahtpaars. Übertrage sie maßstäblich auf eine Musterbahn.
 
 ## uv
 
-**Texturen und Lesbarkeit.** Prüfe Verzerrung mit einem Raster, Texeldichte, Randabstand bei kleineren Mip-Stufen und beabsichtigte Überlagerungen. Trenne asymmetrische Motive und Schrift. Prüfe im Rückimport beide Seiten, Normalenrichtung und Farbraum der Masken.
+**Texturen und Lesbarkeit.** Prüfe Verzerrung mit einem Raster, Texeldichte, Randabstand bei kleineren Mip-Stufen und beabsichtigte Überlagerungen. Trenne asymmetrische Motive und Schrift. Prüfe im Rückimport beide Seiten, Normalenrichtung und Farbraum der Masken. Kontrolliere bei Stoff auch den Fadenlauf und einen gegebenenfalls getrennten zweiten UV-Kanal im Export.
 
 ## material
 
-**Oberfläche und Licht.** Beginne mit PBR-Grundfarbe, Metallic und Roughness. Vergleiche Stoff, Stein und Metall unter neutralem und streifendem Licht. Füge Normal Maps, Kantenabrieb oder Schmutz nur passend zur Nutzung hinzu. Prüfe Schattendetails, Bodenhaftung und die Trennung vom Hintergrund mit Hauptlicht, Fülllicht und Rim Light. Schalte Bloom zum Gegencheck aus. Belege indirektes Licht, Eigenleuchten und sichtbaren Glanz getrennt.
+**Oberfläche und Licht.** Beginne mit PBR-Grundfarbe, Metallic und Roughness. Vergleiche Stoff, Stein und Metall unter neutralem und streifendem Licht. Füge Normal Maps, Kantenabrieb oder Schmutz nur passend zur Nutzung hinzu. Prüfe Schattendetails, Bodenhaftung und die Trennung vom Hintergrund mit Hauptlicht, Fülllicht und Rim Light. Schalte Bloom zum Gegencheck aus. Belege indirektes Licht, Eigenleuchten und sichtbaren Glanz getrennt. Prüfe Gewebe auf Flimmern in Spielgröße und Nähte in der Nahaufnahme.
 
 ## rig
 
-**Bewegung und Gewicht.** Prüfe bei einem Lauf den Übergang vom letzten zum ersten Bild und den Fußversatz in der Standphase mit vorgesehenem Vorschub. Vergleiche bei Angriffen Ausholen, Kontakt und Nachlauf. Miss Hand- und Waffenanker im Trefferbild. Kontrolliere die gleichen Zeitpunkte nach dem Import. Unterscheide gebackene IK von dynamischer Bodenanpassung. Prüfe Übergänge, falls ein Zustandsautomat beauftragt ist.
+**Bewegung und Gewicht.** Prüfe bei einem Lauf den Übergang vom letzten zum ersten Bild und den Fußversatz in der Standphase mit vorgesehenem Vorschub. Vergleiche bei Angriffen Ausholen, Kontakt und Nachlauf. Miss Hand- und Waffenanker im Trefferbild. Kontrolliere die gleichen Zeitpunkte nach dem Import. Unterscheide gebackene IK von dynamischer Bodenanpassung. Prüfe Übergänge, falls ein Zustandsautomat beauftragt ist. Miss bei Kleidung Nahtabstand und Durchdringungen mit Beinen und Ausrüstung über die Clips. Dokumentiere auch den schlechtesten Frame.
 
 ## godot
 
-**Spiel und Laufzeit.** Prüfe GLB-Bindungen und Clips mit godot_receipt.py, die aktive Jolt Physics im Projekt getrennt mit jolt.py check. Teste Bewegung, Boden und Hindernisse in der Szene. Prüfe Trefferboxen separat, falls vorhanden. Vergleiche Bildzeit, Draw Calls und Speicher bei gleicher Kamera, Auflösung und Figurenanzahl mit und ohne Effekte. Bei einem Ziel von 60 FPS stehen im Mittel 16,67 ms pro Bild zur Verfügung. Notiere Spitzen und das tatsächlich getestete Gerät.
+**Spiel und Laufzeit.** Prüfe GLB-Bindungen und Clips mit godot_receipt.py, die aktive Jolt Physics im Projekt getrennt mit jolt.py check. Teste Bewegung, Boden und Hindernisse in der Szene. Prüfe Trefferboxen separat, falls vorhanden. Vergleiche Bildzeit, Draw Calls und Speicher bei gleicher Kamera, Auflösung und Figurenanzahl mit und ohne Effekte. Bei einem Ziel von 60 FPS stehen im Mittel 16,67 ms pro Bild zur Verfügung. Notiere Spitzen und das tatsächlich getestete Gerät. Prüfe bei Kleidung Nähte und Stoffbewegung in der Spielkamera sowie die benötigten Shader und Texturen.
 
 ## vfx
 

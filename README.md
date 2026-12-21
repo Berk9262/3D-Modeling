@@ -15,6 +15,7 @@ Wähle im [Methodenkatalog](docs/methoden.md) passende Verfahren für deinen Sti
 | Figuren modellieren und als GLB exportieren | [Blender](https://www.blender.org/download/) mit glTF-Exporter |
 | Spielfiguren importieren und die Physik prüfen | [Godot 4.4 oder neuer](https://godotengine.org/download/) mit **eingebauter Jolt Physics**. Eine separate Jolt-Installation entfällt. |
 | Eine offene Blender-Szene auslesen | Optional das Add-on [Blender MCP](https://github.com/ahujasid/mcp-for-blender) |
+| Genähte Kleidung aus Schnittteilen aufbauen | [GarmentCode als Submodul einrichten](docs/kleidung.md). Die Eingabeprüfung funktioniert bereits ohne Zusatzpakete. |
 | Die Topologie einer Rohkopie neu aufbauen | Optional die Kommandozeilenversion von [AutoRemesher](https://github.com/huxingyi/autoremesher) |
 | Neue UVs für eine Rohkopie erzeugen | Optional [Node.js mit npm](https://nodejs.org/en/download) und [xatlas-wasm](https://github.com/mode777/xatlas-wasm). Das Paket enthält die benötigte [xatlas](https://github.com/jpcy/xatlas)-Funktionalität. |
 | Eine animierte GLB automatisch in Blender zurücklesen | Optional [Blender Agent Skills](https://github.com/EL4CTEO/blender-skills) und Blender |
@@ -58,9 +59,13 @@ python tools/jolt.py check .local/Spiel .local/jolt.json
 
 Bei bestehenden Projekten entfällt `init`. Führe `check` nur in vertrauenswürdigen Projekten aus. Der erste Bericht prüft den isolierten GLB-Import, der zweite die aktive Physik und einen Bodenkontakt im Zielprojekt. Prüfe Bewegung und Landung der Figur anschließend in der [Spielszene](docs/godot-pruefung.md).
 
+## Kleidung aus Schnittteilen
+
+Prüfe mit `python tools/workflow.py pipeline garment examples/mantel.json` vier asymmetrische Mantelbahnen und ihre Nahtpaare. Für eigene Kleidung kannst du die Punkte in Zentimetern anpassen und mit [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) als Schnittmuster ausgeben. Die [Anleitung für Kleidung](docs/kleidung.md) führt vom Einrichten des Submoduls bis zur Prüfung der animierten Nähte in Blender und Godot.
+
 ## Lokale Werkzeuge nach Arbeitsschritt
 
-Mit `python tools/workflow.py pipeline plan` siehst du, wann Blender MCP, AutoRemesher, xatlas, Blender Agent Skills und meshoptimizer helfen. Der Prompt zeigt die zur Phase passenden Schritte. Die [Anleitung für die optionalen Werkzeuge](docs/werkzeuge.md) erklärt Installation, Aufgabenverträge und Rückimport. Die Basistests laufen ohne zusätzliche Pakete.
+Mit `python tools/workflow.py pipeline plan` siehst du, wann GarmentCode, Blender MCP, AutoRemesher, xatlas, Blender Agent Skills und meshoptimizer helfen. Der Prompt zeigt die zur Phase passenden Schritte. Die [Anleitung für die optionalen Werkzeuge](docs/werkzeuge.md) erklärt Installation, Aufgabenverträge und Rückimport. Die Basistests laufen ohne zusätzliche Pakete.
 
 ```sh
 python tools/workflow.py pipeline plan --stage uv

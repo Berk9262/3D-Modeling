@@ -29,6 +29,10 @@ Erkläre vor einem Schritt mit einem externen Werkzeug kurz, welches Projekt daf
 
 Nutze [die lokalen Werkzeugschritte](docs/werkzeuge.md) und `python tools/workflow.py pipeline plan` für die Auswahl. Protokolliere Einsatz, Prüfergebnis und begründete Auslassungen beim zugehörigen Auftrag. Verwende bei vorhandenen Gewichten, UVs oder Texturen ausschließlich den Prüfpfad am Export. Experimente zur Topologie und Abwicklung gehören auf separate Rohkopien. Vergleiche bei einer komprimierten Zweitfassung beide Rückimporte. Die Standarddatei bleibt erhalten. Die Werkzeuge ersetzen weder Nutzerentscheidungen noch Abnahme oder Spieltest.
 
+## Genähte Kleidung
+
+Nutze für neue Mäntel, Tuniken und andere genähte Teile den [GarmentCode-Ablauf](docs/kleidung.md). Miss die Lagen, erstelle Schnittteile in cm und prüfe sie mit `python tools/workflow.py pipeline garment DATEI.json`. Exportiere den Schnitt mit GarmentCode und offenem Modellauftrag. Prüfe an einer Bahn Fadenlauf und Nahtzuordnung vor dem Vervielfältigen. Belege die Umsetzung am Mesh und die Kontakte mit Körper und Ausrüstung in Bewegung. Trenne Schnittmuster, Rig und optionale Stoffsimulation im Bericht.
+
 ## Produktionsschritte
 
 1. **Referenz und Ziel festlegen.** Benenne die gültige Modellversion, drei Erkennungsmerkmale, Zielplattform und Spielkamera. Trenne Änderungswünsche von bereits freigegebenen Eigenschaften. Sichere den Ausgangsstand als Datei. Miss Höhe, Breite, Tiefe und Ansatzpunkte anhand der deutlichsten Ansichten. Markiere angenommene Zentimeterwerte. Bewahre vorige Entwicklungsstufen separat.
