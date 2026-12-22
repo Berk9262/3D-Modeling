@@ -16,6 +16,7 @@ class ContractTests(unittest.TestCase):
     def setUp(self):
         self.doc = contract.template("Luma")
         self.doc.update(inputs="Blatt 1 bis 3", protected="Augenform")
+        self.doc["clothing"].update(mode="outside", reason="Studie ohne Kleidung")
         for task in self.doc["tasks"].values():
             task.update(state="accepted", reviewer="Prüfagent", finding="Sitz geprüft",
                         improvement="Abstand korrigiert", evidence="Nachmessung 0 mm")
@@ -95,3 +96,47 @@ class ContractTests(unittest.TestCase):
                          "Erst am Ende rendern", "tools/contract.py check"):
                 self.assertIn(rule, text)
             self.assertNotIn("rendere den Ausgangsstand", text)
+
+    def test_clothing_default_and_legacy(self):
+        new = contract.template("Neu")
+        self.assertEqual(new["clothing"]["mode"], "GarmentCode")
+        self.doc["clothing"] = new["clothing"]
+        with self.assertRaisesRegex(ValueError, "GarmentCode"):
+            contract.validate(self.doc)
+        self.doc["clothing"]["mode"] = "outside"
+        with self.assertRaisesRegex(ValueError, "Ausnahme"):
+            contract.validate(self.doc)
+        del self.doc["clothing"]
+        with self.assertRaisesRegex(ValueError, "Kleidungsauftrag"):
+            contract.validate(self.doc)
+        self.doc["version"] = 1
+        contract.validate(self.doc)
+
+    def test_garment_receipt_binds_pattern_and_clears_previous_fit(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "auftrag.json"
+            source = Path(work) / "figur.blend"
+            source.write_bytes(b"sculpt")
+            pattern = Path(work) / "mantel.json"
+            panel = dict(vertices=[[0, 0], [3, 0], [2, -4]],
+                         edges=[dict(endpoints=ends) for ends in [[0, 1], [1, 2], [2, 0]]])
+            pattern.write_text(json.dumps(dict(panels={"A": panel}, stitches=[])), encoding="utf-8")
+            self.doc["tasks"]["modell"]["state"] = "open"
+            self.doc["clothing"] = dict(mode="GarmentCode", patterns={}, mesh="alt")
+            path.write_text(json.dumps(self.doc), encoding="utf-8")
+            contract.register_pattern(path, self.doc, pattern, contract.digest(pattern))
+            doc = contract.read(path)
+            self.assertEqual(doc["clothing"]["mesh"], "")
+            doc["tasks"]["modell"]["state"] = "accepted"
+            with self.assertRaisesRegex(ValueError, "Zuordnung"):
+                contract.validate(doc)
+            doc["clothing"]["mesh"] = "Bahn A am Bund geprüft"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            contract.check(path, source, seal=True)
+            contract.check(path, source)
+            pattern.write_bytes(b"{}")
+            for seal in (False, True):
+                with self.assertRaisesRegex(ValueError, "Schnitt verändert"):
+                    contract.check(path, source, seal=seal)
+            with self.assertRaisesRegex(ValueError, "Vertragsordner"):
+                contract.pattern_key(path, path.parent.parent / "extern.json")

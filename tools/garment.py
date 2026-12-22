@@ -84,6 +84,26 @@ def validate(spec):
             "seam_vertex_pairs": endpoints}
 
 
+def validate_pattern(pattern):
+    """Prüfe auch registrierte, bereits ausgegebene Schnitte ohne pygarment."""
+    try:
+        panels = pattern["panels"]
+        points = {name: panel["vertices"] for name, panel in panels.items()}
+        for panel in panels.values():
+            n = len(panel["vertices"])
+            ends = [edge["endpoints"] for edge in panel["edges"]]
+            if ends != [[i, (i+1) % n] for i in range(n)]:
+                raise ValueError("Schnittkanten sind nicht fortlaufend geschlossen.")
+        if not isinstance(pattern["stitches"], list):
+            raise ValueError("Nahtliste fehlt.")
+        pairs = [[[r["panel"], r["edge"]] for r in pair] for pair in pattern["stitches"]]
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError("Schnittteile, Kanten oder Nähte sind unvollständig.") from exc
+    spec = {"panels_cm": points, "stitches": pairs}
+    validate(spec)
+    return spec
+
+
 def assemble(spec):
     module = SOURCE / "pygarment" / "__init__.py"
     if not module.is_file():
@@ -119,13 +139,7 @@ def export(src, output=None):
     if output.exists() or output.suffix.lower() != ".json":
         raise ValueError("Für den Schnitt einen neuen JSON-Dateinamen wählen.")
     pattern = assemble(spec)
-    points = {k: v["vertices"] for k, v in pattern["panels"].items()}
-    for piece in pattern["panels"].values():
-        n = len(piece["vertices"])
-        if [e["endpoints"] for e in piece["edges"]] != [[i, (i+1) % n] for i in range(n)]:
-            raise ValueError("Unerwartete Reihenfolge der Schnittkanten.")
-    pairs = [[[r["panel"], r["edge"]] for r in pair] for pair in pattern["stitches"]]
-    if points != spec["panels_cm"] or pairs != spec["stitches"]:
+    if validate_pattern(pattern) != spec:
         raise ValueError("GarmentCode hat die Schnittpunkte oder die Nahtzuordnung verändert.")
     data = json.dumps(pattern, ensure_ascii=False, allow_nan=False, indent=2)
     with output.open("x", encoding="utf-8") as file:

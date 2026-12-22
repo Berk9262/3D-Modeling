@@ -25,7 +25,8 @@ PLAN = (
      "Optional für scene. Installiere und aktiviere das Add-on in der offenen Blender-Sitzung. "
      "Der Befehl liest nur die lokale Szenenübersicht und startet keinen Server."),
     (("referenz", "modell", "uv", "material", "rig", "godot"), "GarmentCode",
-     "Für genähte Kleidung mit pipeline garment die Schnittteile in cm und Nahtpaare prüfen. "
+     "Standard für genähte Kleidung. Mit pipeline garment die Schnittteile in cm und Nahtpaare prüfen. "
+     "Schnitt exportieren und die Zuordnung in clothing.mesh nachweisen. "
      "Für den Export das Submodul external/GarmentCode und requirements-garment.txt einrichten "
      "(docs/kleidung.md). Fadenlauf, geschlossene Nähte und Kontakt in Extremposen prüfen."),
     (("modell",), "AutoRemesher",
@@ -255,8 +256,15 @@ def run(args):
             if args.output is not None:
                 if not args.contract:
                     raise ValueError("Der GarmentCode-Export benötigt --contract für den Modellauftrag.")
-                contract.validate(contract.read(args.contract), before="modell")
+                doc = contract.read(args.contract)
+                contract.validate(doc, before="modell")
+                if doc["version"] == 2:
+                    contract.require(doc["clothing"]["mode"] == "GarmentCode",
+                                     "GarmentCode ist für diesen Auftrag nicht aktiv")
+                    contract.pattern_key(args.contract, args.output)
             result = garment.export(args.src, args.output)
+            if args.output is not None and doc["version"] == 2:
+                contract.register_pattern(args.contract, doc, args.output, result["sha256"])
         elif args.step == "verify":
             result = verify(args)
         else:

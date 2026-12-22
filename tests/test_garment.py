@@ -83,6 +83,15 @@ class GarmentTests(unittest.TestCase):
             pipeline.run(self.args)
         self.assertFalse(self.out.exists())
 
+    def test_receipt_rejects_empty_piece_and_unknown_edge(self):
+        with self.assertRaisesRegex(ValueError, "unvollständig"):
+            garment.validate_pattern({"panels": {"A": {}}, "stitches": []})
+        panel = dict(vertices=[[0, 0], [3, 0], [2, -4]],
+                     edges=[dict(endpoints=ends) for ends in [[0, 1], [1, 2], [2, 0]]])
+        stitch = [dict(panel="A", edge=0), dict(panel="A", edge=3)]
+        with self.assertRaisesRegex(ValueError, "Kante"):
+            garment.validate_pattern(dict(panels={"A": panel}, stitches=[stitch]))
+
     def test_planning(self):
         for stage in ("referenz", "modell", "uv", "material", "rig", "godot"):
             self.assertIn("GarmentCode", " ".join(pipeline.plan(stage)))
@@ -94,6 +103,8 @@ class GarmentTests(unittest.TestCase):
             pipeline.run(self.args)
         report = json.loads(output.getvalue())
         self.assertEqual(report["sha256"], contract.digest(self.out))
+        clothing = contract.read(self.contract)["clothing"]
+        self.assertEqual(clothing["patterns"], {self.out.name: report["sha256"]})
         self.assert_hem_alignment(report)
         pattern = contract.read(self.out)
         self.assertEqual(len(pattern["stitches"]), 2)

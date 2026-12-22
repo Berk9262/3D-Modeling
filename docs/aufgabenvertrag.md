@@ -8,6 +8,8 @@ Die Leitung koordiniert die Agenten, sammelt Belege und spricht mit der auftragg
 python tools/contract.py init .local/luma.json Luma
 ```
 
+Neue Verträge verwenden Version 2 und sehen [GarmentCode](kleidung.md) als Standard für Stoffkleidung vor. Der Schnitt-Export trägt die Prüfsumme in `clothing.patterns` ein. Halte in `clothing.mesh` nach dem letzten Export die Zuordnung zum Modell und die Ergebnisse der Nahtprüfung fest. Bei Arbeiten ohne Stoffänderung setze `clothing.mode` auf `outside`, lasse `patterns` leer und gib in `clothing.reason` den Grund an. Gespeicherte Verträge der Version 1 bleiben lesbar.
+
 Lege für jede Figur eine eigene Datei an. Der Befehl überschreibt keine bestehende Datei. Trage unter `inputs` die gültigen Referenzen und unter `protected` unveränderliche Eigenschaften ein. Die Vorlage enthält neun Aufgaben. Konkretisiere je Aufgabe `agent`, `scope`, `deliverable` und `acceptance`. Alle Agenten bekommen dieselben verbindlichen Vorgaben. Die Leitung pflegt die Datei, damit parallele Aufgaben keine Einträge überschreiben.
 
 ```sh

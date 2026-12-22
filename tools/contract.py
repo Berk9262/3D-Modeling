@@ -2,8 +2,10 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 
 # Auftrag, Änderungsbereich, Ergebnis, Abnahmekriterium
 TASKS = {
@@ -34,7 +36,8 @@ def template(character):
     for key, (role, scope, output, criterion) in TASKS.items():
         tasks[key] = dict(agent=role, scope=scope, deliverable=output, acceptance=criterion,
                           state="open", reviewer="", finding="", improvement="", evidence="")
-    return dict(version=1, character=character, inputs="", protected="", tasks=tasks, changes=[])
+    return dict(version=2, character=character, inputs="", protected="", tasks=tasks, changes=[],
+                clothing={"mode": "GarmentCode", "patterns": {}, "mesh": ""})
 
 
 def require(ok, message):
@@ -48,7 +51,22 @@ def filled(value):
 
 def validate(doc, before=None):
     """Prüfe vor Arbeitsbeginn den Auftrag, vor Abnahme zusätzlich die Ergebnisse."""
-    require(isinstance(doc, dict) and doc.get("version") == 1, "Unbekannter Vertrag")
+    require(isinstance(doc, dict) and type(doc.get("version")) is int
+            and doc["version"] in (1, 2), "Unbekannter Vertrag")
+    if doc["version"] == 2:
+        clothing = doc.get("clothing")
+        require(isinstance(clothing, dict) and clothing.get("mode") in ("GarmentCode", "outside")
+                and isinstance(clothing.get("patterns"), dict), "Kleidungsauftrag fehlt")
+        patterns = clothing["patterns"]
+        if clothing["mode"] == "outside":
+            require(not patterns and filled(clothing.get("reason")),
+                    "Ausnahme für Kleidung begründen und keine Schnitte eintragen")
+        elif not before:
+            require(patterns and filled(clothing.get("mesh")),
+                    "GarmentCode-Schnitt und Zuordnung am Mesh fehlen")
+        for name, sha in patterns.items():
+            require(filled(name) and filled(sha) and len(sha) == 64
+                    and all(c in "0123456789abcdef" for c in sha), "Ungültiger Schnittnachweis")
     for field in ("character", "inputs", "protected"):
         require(filled(doc.get(field)), f"Vertrag ohne {field}")
     tasks = doc.get("tasks")
@@ -109,11 +127,49 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
 
 
+def pattern_key(path, output):
+    root = path.resolve().parent
+    try:
+        key = output.resolve().relative_to(root).as_posix()
+    except ValueError as exc:
+        raise ValueError("Schnitt im Vertragsordner oder einem Unterordner speichern") from exc
+    require(output.resolve() != path.resolve() and key != ".", "Separate Schnittdatei wählen")
+    return key
+
+
+def register_pattern(path, doc, output, sha):
+    """Ein erfolgreicher Export eröffnet die Prüfung der Stoffzuordnung erneut."""
+    require(read(path) == doc, "Vertrag wurde während des Exports bearbeitet")
+    validate(doc, before="modell")
+    require(doc["version"] == 2 and doc["clothing"]["mode"] == "GarmentCode",
+            "GarmentCode ist für diesen Auftrag nicht aktiv")
+    key = pattern_key(path, output)
+    require(sha == digest(output), "Schnitt wurde nach dem Export verändert")
+    doc["clothing"]["patterns"][key] = sha
+    doc["clothing"]["mesh"] = ""
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        temp = Path(tmp.name)
+    try:
+        temp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def check(path, source, seal=False):
     """Bindet die Abnahme an genau diese Quelldatei und diesen Vertrag."""
     record = path.with_suffix(path.suffix + ".ready")
     require(source.resolve() not in (path.resolve(), record.resolve()), "Separate Quelle angeben")
-    validate(read(path))
+    doc = read(path)
+    validate(doc)
+    if doc["version"] == 2:
+        for key, sha in doc["clothing"]["patterns"].items():
+            output = path.parent / key
+            require(pattern_key(path, output) == key and output.resolve() != source.resolve()
+                    and output.suffix.lower() == ".json" and digest(output) == sha,
+                    f"GarmentCode-Schnitt verändert oder ungültig {key}")
+            import garment
+            garment.validate_pattern(read(output))
     proof = dict(contract=digest(path), source=digest(source))
     if seal:
         record.write_text(json.dumps(proof), encoding="utf-8")

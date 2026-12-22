@@ -2,6 +2,23 @@
 
 [GarmentCode](https://github.com/maria-korosteleva/GarmentCode/tree/d449629979028123a5c4dc9e732a2ec19b7fce31) ist unter `external/GarmentCode` als Git-Submodul eingebunden. Die MIT-Lizenz und die Urheberschaft stehen [im Originalprojekt](https://github.com/maria-korosteleva/GarmentCode/blob/d449629979028123a5c4dc9e732a2ec19b7fce31/LICENSE). Der festgelegte Stand enthält pygarment 2.0.2. Die Basisschritte im Hauptprojekt bleiben unabhängig davon.
 
+## Standard für neue Aufträge
+
+Bei neuen und überarbeiteten Stoffteilen gehört der GarmentCode-Export zur Abnahme. Lege Vertrag und Schnittdateien pro Figur in einem privaten Ordner ab. Die Prüfung der Eingabe allein erzeugt keinen Schnittnachweis.
+
+1. Erzeuge den Auftrag mit `python tools/contract.py init .local/vertrag.json Figur`. Trage die Vorgaben ein und lasse den Modellauftrag offen.
+2. Folge den Schritten unten. Wähle als Exportziel einen neuen Dateinamen im Ordner des Vertrags oder einem Unterordner. Der Export registriert den relativen Pfad und SHA-256 automatisch unter `clothing.patterns`. Jede Ausgabe setzt `clothing.mesh` zurück.
+3. Ordne die erzeugten Bahnen den tatsächlichen Teilen im Modell zu. Trage unter `clothing.mesh` die Objektnamen, verwendeten Maße, Nahtprüfung und Grenzen der Prüfung ein. Entferne bei einem Ersatz den veralteten Eintrag aus `patterns`. Die ursprüngliche Datei bleibt erhalten.
+4. Bei `seal` und `check` werden die registrierten Dateien und ihre Prüfsummen erneut geprüft. Gib sie mit dem Vertrag in gleicher Ordnerstruktur weiter. Die Zuordnung zum Netz prüft die Modellleitung vor Ort.
+
+Bei Figuren ohne Stoff oder einer reinen Änderung am Gesicht kann das Feld `clothing` zum Beispiel so aussehen.
+
+```json
+{"mode": "outside", "patterns": {}, "mesh": "", "reason": "Nur das Gesicht wird bearbeitet."}
+```
+
+Verträge der Version 1 behalten ihr bisheriges Verhalten. Für einen neuen Kleidungsauftrag einen Version-2-Vertrag anlegen.
+
 ## 1. Schnitt ohne Installation prüfen
 
 Starte mit dem neutralen [Mantelbeispiel](../examples/mantel.json). Der Aufruf prüft die Eingabe offline mit der Python-Standardbibliothek und schreibt keine Datei.

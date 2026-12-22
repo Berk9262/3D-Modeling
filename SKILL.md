@@ -31,7 +31,7 @@ Nutze [die lokalen Werkzeugschritte](docs/werkzeuge.md) und `python tools/workfl
 
 ## Genähte Kleidung
 
-Nutze für neue Mäntel, Tuniken und andere genähte Teile den [GarmentCode-Ablauf](docs/kleidung.md). Miss die Lagen, erstelle Schnittteile in cm und prüfe sie mit `python tools/workflow.py pipeline garment DATEI.json`. Exportiere den Schnitt mit GarmentCode und offenem Modellauftrag. Prüfe an einer Bahn Fadenlauf und Nahtzuordnung vor dem Vervielfältigen. Belege die Umsetzung am Mesh und die Kontakte mit Körper und Ausrüstung in Bewegung. Trenne Schnittmuster, Rig und optionale Stoffsimulation im Bericht.
+Nutze bei jeder neuen oder überarbeiteten Stoffkleidung den [GarmentCode-Ablauf](docs/kleidung.md). Miss die Lagen und erstelle Schnittteile in cm. Exportiere bei offenem Modellauftrag mit `python tools/workflow.py pipeline garment DATEI.json .local/Schnitt.json --contract .local/vertrag.json`. Prüfe an einer Bahn Fadenlauf und Nahtzuordnung vor dem Vervielfältigen. Dokumentiere in `clothing.mesh`, wie die Schnittteile am Netz umgesetzt und geprüft wurden. Für Aufgaben ohne Stoffänderung trage `outside` unter `clothing.mode` ein und begründe es in `clothing.reason`. Prüfe bei Animationen die Kontakte mit Körper und Ausrüstung in Bewegung. Trenne Schnittmuster, Rig und optionale Stoffsimulation im Bericht.
 
 ## Produktionsschritte
 

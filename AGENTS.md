@@ -4,7 +4,7 @@ Lies bei jedem Charakterauftrag [SKILL.md](SKILL.md) und die [Vertragsregeln](do
 
 Übernimm für jede beauftragte Phase passende Kriterien aus dem [Qualitätsstandard](docs/qualitaet.md) in den Aufgabenvertrag. Nutze den [Methodenkatalog](docs/methoden.md) zur Auswahl und dokumentiere die Prüfung am Zielsystem.
 
-Bei genähter Kleidung gilt der [GarmentCode-Ablauf](docs/kleidung.md). Erfasse Schnitt und Nahtpaare im Modellauftrag. Vergleiche die verbundenen Kanten, Fadenlauf und Restdurchdringungen am animierten Modell. Halte private Schnitte und Prüfbilder außerhalb der veröffentlichten Dateien.
+Verwende bei jeder neuen oder überarbeiteten Stoffkleidung [GarmentCode](docs/kleidung.md). Erzeuge die Schnittdatei über den Modellauftrag und prüfe Nahtpaare und Fadenlauf am Netz. Halte die Zuordnung in `clothing.mesh` fest. Bei vorhandener Animation prüfe die Nähte und Restdurchdringungen in Bewegung. Liegt Kleidung außerhalb des Auftrags, setze `clothing.mode` auf `outside` und begründe dies in `clothing.reason`. Halte private Schnitte und Prüfbilder außerhalb der veröffentlichten Dateien.
 
 Godot 4 ist die einzige Zielengine. Für alle neuen 3D-Charaktere gilt die eingebaute **Jolt Physics** ab Godot 4.4. Verwende für den Auftrag und die Wissensphase `godot`. Lege neue Projekte mit `python tools/jolt.py init Spiel` an. Prüfe [GLB-Import und aktive Projektphysik](docs/godot-pruefung.md) getrennt mit `godot_receipt.py` und `jolt.py check`. Teste die Kontakte der Figur in ihrer Spielszene. Halte `project.godot`, Szene, GDScript und Projektabhängigkeiten zusammen. Belege die spätere Spielansicht separat. Frühere Prüfungen gelten nur für den dokumentierten Stand.
 
