@@ -110,3 +110,7 @@ Der [Aufgabenvertrag](docs/aufgabenvertrag.md) beschreibt Übergaben, Rückfrage
 Die Produktionsbeispiele zeigen, wie sich Profiltiefe, UVs und die Lesbarkeit von Effekten prüfen lassen. Frühere Ergebnisse gelten für die dort genannten Modelle und Programmversionen. Dokumentiere für jede neue GLB den eigenen Test in Godot 4 mit Versionsangabe und den noch offenen Punkten.
 
 Workflow, Skripte und Wissenskarten stehen unter der [MIT-Lizenz](LICENSE).
+
+## Gemeinsame Blender-, Godot- und Codex-Pipeline
+
+[Einrichtung und Lebenszyklus für alle neun aktiven Repositories](docs/unified-pipeline.md). `python tools/unified_pipeline.py plan` zeigt den versionierten Quellcode-Lock; `doctor` prüft die lokale Verfügbarkeit. Die optionalen GPU-Adapter und Blender-Übergaben erzeugen Kandidaten mit SHA-256-Belegen, keine automatische Qualitätsfreigabe. Der bestehende Charakterworkflow bleibt unverändert.
