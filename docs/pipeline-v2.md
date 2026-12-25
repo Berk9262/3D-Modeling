@@ -65,10 +65,15 @@ Kein automatisches Upgrade. Revision und lokale Änderungen vor Ausführung prü
 Kein Tool übernimmt ein Modell ohne unabhängige Gegenprüfung.
 
 `workflow.py v2 adapter TOOL QUELLE --exe PFAD --profile PROFIL ...` erzeugt
-**argv als JSON**, führt bewusst keine fremden Prozesse aus. Der Operator startet
-den geprüften argv in der isolierten Umgebung. Für lokales Experiment nur
+**argv als JSON**, führt standardmäßig keine fremden Prozesse aus. Optional
+`--execute --isolated --checkout PINNED --contract VERTRAG --report NEU.json`
+startet den lokalen Adapter explizit: nur in einer bereits vom Operator
+eingerichteten offline VM ohne Zugangsdaten (kein eingebauter OS-Sandbox-Schutz).
+Prüft Revision, offene Vertragsphase und liest eine Eingabekopie. Frische GLB
+und Ausführungsprotokoll sind noch keine Qualitätsabnahme. Offline-Variablen
+für Modellbibliotheken sind keine Netzwerk-Firewall. Für lokales Experiment nur
 eine Rohkopie nutzen und die Quelldatei vor/nach der Ausführung hashen.
-Die folgenden Adapter sind Schnittstellenpläne, noch keine qualifizierten Runner:
+Die folgenden Adapter sind explizite Schnittstellen, noch keine produktiv qualifizierten Runner:
 - GeoMeshy: `eval` mit Ausdrucksdatei und neuer `--output .glb`; kein PNG.
 - Decimod: nur starre, ungeriggte Rohkopien; `--checkout`, Blender als `--exe`,
   neue `--output`; Standardversuch 10k Dreiecke, 1024px, 32 Samples.
@@ -131,7 +136,7 @@ Ordner, importiert sie unter beiden Profilen und testet die Ablehnung eines
 ungeriggten Modells als organic. Keine Renderbilder, kein Originalasset.
 
 Stand der lokalen Prüfung (25.12.2026): Blender 4.3.2, Godot 4.8 stable.
-55 Unit-Tests mit GODOT gesetzt: 54 bestanden, GarmentCode-Export übersprungen
+56 Unit-Tests mit GODOT gesetzt: 55 bestanden, GarmentCode-Export übersprungen
 (Submodul/Abhängigkeiten fehlen); vier vorhandene Wissenskarten gültig.
 Starres und mechanisch animiertes synthetisches GLB im echten Godot-Import
 bestanden; keine Aussage über komplexe Landschiffe oder Animationstreue.

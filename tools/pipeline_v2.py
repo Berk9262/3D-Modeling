@@ -2,6 +2,10 @@
 import argparse
 import json
 import math
+import os
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import contract
@@ -167,6 +171,82 @@ def learn(baseline, candidate, output):
     return dict(status="local_draft", approved=False)
 
 
+def execute_adapter(args, cfg):
+    """Run only explicitly approved local commands inside operator-provisioned isolation.
+
+    This is not an OS sandbox. The operator must supply an offline disposable VM.
+    Source copies and fresh outputs prevent accidental overwrite by normal tools.
+    """
+    if not args.isolated or not args.contract or not args.checkout or not args.report:
+        raise ValueError("Execution requires --isolated --contract --checkout --report")
+    doc = contract.read(args.contract)
+    if doc.get("pipeline_v2", {}).get("profile") != args.profile:
+        raise ValueError("Contract profile mismatch")
+    phase = {"geomeshy":"modell", "decimod":"uv", "meshvet":"export",
+             "assetfurnace":"export", "skintokens":"rig", "pixal3d":"modell"}[args.tool]
+    contract.validate(doc, before=phase)
+    checkout = args.checkout.resolve(strict=True)
+    revision = subprocess.check_output(["git","-C",str(checkout),"rev-parse","HEAD"],
+                                        text=True, timeout=30).strip()
+    if revision != cfg["revision"]:
+        raise ValueError("Unexpected upstream revision")
+    if subprocess.check_output(["git","-C",str(checkout),"status","--porcelain",
+                                "--untracked-files=no"], text=True, timeout=30).strip():
+        raise ValueError("Modified tracked upstream source")
+    if args.report.exists():
+        raise ValueError("New report required")
+    exe = args.exe.resolve(strict=True)
+    if not exe.is_file():
+        raise ValueError("Executable file required")
+    source = args.source.resolve(strict=True)
+    if args.output and args.output.resolve() == args.report.resolve():
+        raise ValueError("Separate report and model output required")
+    if source.is_dir():
+        if args.tool != "pixal3d" or not (source/"transforms.json").is_file():
+            raise ValueError("Expected calibrated view directory")
+        if any(p.is_symlink() for p in source.rglob("*")):
+            raise ValueError("Symlinks not allowed in view directory")
+        inputs = sorted(p for p in source.rglob("*") if p.is_file())
+    else:
+        inputs = [source]
+    before = {str(p): sha(p) for p in inputs}
+    if not before:
+        raise ValueError("No inputs")
+    with tempfile.TemporaryDirectory(prefix="v2-adapter-") as work:
+        work = Path(work)
+        copied = work/source.name
+        if source.is_dir():
+            shutil.copytree(source, copied)
+        else:
+            shutil.copyfile(source, copied)
+        candidate = work/"candidate.glb" if args.output else None
+        command = adapter_command(args.tool, exe, copied, candidate, checkout,
+                                  args.blender.resolve(strict=True) if args.blender else None)
+        env = os.environ.copy()
+        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
+                   HF_DATASETS_OFFLINE="1", DISABLE_TELEMETRY="true")
+        proc = subprocess.run(command, cwd=checkout, env=env, capture_output=True,
+                              text=True, errors="replace", timeout=args.timeout)
+        intact = all(sha(Path(p)) == digest for p,digest in before.items())
+        result = dict(status="executed_not_quality_approved", tool=args.tool,
+                      revision=revision, exit_code=proc.returncode, source_unchanged=intact,
+                      input_sha256=before, stdout=proc.stdout[-20000:], stderr=proc.stderr[-20000:])
+        ok = proc.returncode == 0 and intact
+        if candidate is not None and ok:
+            import godot_receipt
+            try:
+                godot_receipt.glb_info(candidate.read_bytes())
+                with candidate.open("rb") as src, args.output.open("xb") as dst:
+                    shutil.copyfileobj(src,dst)
+                result["candidate_sha256"] = sha(args.output)
+            except (OSError, ValueError):
+                ok = False
+        result["execution_ok"] = ok
+        with args.report.open("x", encoding="utf-8") as f:
+            json.dump(result,f,indent=2,ensure_ascii=False)
+        return result
+
+
 def register(parser):
     sub = parser.add_subparsers(dest="v2_step", required=True)
     p = sub.add_parser("plan")
@@ -188,7 +268,11 @@ def register(parser):
     p.add_argument("--blender", type=Path)
     p.add_argument("--profile", choices=PROFILES, required=True)
     p.add_argument("--gpu", action="store_true")
-    # Deliberately command planning only: external dependencies not trusted automatically.
+    p.add_argument("--execute", action="store_true", help="Execute explicitly reviewed local tool")
+    p.add_argument("--isolated", action="store_true", help="Confirm an offline disposable VM without credentials")
+    p.add_argument("--contract", type=Path)
+    p.add_argument("--report", type=Path)
+    p.add_argument("--timeout", type=int, default=600)
 
 
 def run(args):
@@ -217,5 +301,9 @@ def run(args):
         result = dict(status="planned_not_executed", argv=adapter_command(
             args.tool, args.exe, args.source, args.output, args.checkout, args.blender),
             required_revision=cfg["revision"], isolated_environment_required=True)
+        if args.execute:
+            if not 1 <= args.timeout <= 3600:
+                raise ValueError("Timeout must be 1..3600 seconds")
+            result = execute_adapter(args, cfg)
     print(json.dumps(result, indent=2, ensure_ascii=False))
-    return 1 if result.get("ok") is False else 0
+    return 1 if result.get("ok") is False or result.get("execution_ok") is False else 0

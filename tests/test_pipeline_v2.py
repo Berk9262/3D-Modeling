@@ -76,6 +76,11 @@ class V2Tests(unittest.TestCase):
             self.assertEqual(cmd[1], "eval")
             self.assertNotIn("--png",cmd)
 
+    def test_adapter_requires_isolation(self):
+        from types import SimpleNamespace
+        with self.assertRaisesRegex(ValueError, "isolated"):
+            v2.execute_adapter(SimpleNamespace(isolated=False), {})
+
     def test_learning_guard(self):
         with tempfile.TemporaryDirectory() as folder:
             a,b,c = [Path(folder)/f"{x}.json" for x in "abc"]
