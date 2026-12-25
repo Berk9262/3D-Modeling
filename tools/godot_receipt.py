@@ -86,7 +86,7 @@ def probe(data, editor, work_dir=None):
         return json.loads((project / "probe.json").read_text(encoding="utf-8"))
 
 
-def checks(r, doc, bones=None, height=None, clip=None, seconds=None):
+def checks(r, doc, bones=None, height=None, clip=None, seconds=None, profile="organic", max_triangles=None):
     n = r["vertices"]
     mats = r["materials"]
     channels = [m["channels"] for m in mats]
@@ -105,13 +105,20 @@ def checks(r, doc, bones=None, height=None, clip=None, seconds=None):
         "material": len(mats) == r["surfaces"] > 0 and r["missing_materials"] == 0,
         "textures": valid_tex and (not doc.get("images") or r["texture_count"] > 0),
     }
+    if profile != "organic":
+        result.pop("skeleton")
+        result.pop("weights")
+        result["rig_if_present"] = (r["skinned_vertices"] == 0 or
+            (r["bone_count"] > 0 and r["bad_binds"] == r["bad_weights"] == 0))
+    if max_triangles is not None:
+        result["triangle_budget"] = r["triangles"] <= max_triangles
     if any("baseColorTexture" in m for m in pbr):
         result["base_color"] = any("albedo" in d for d in channels)
     if any("metallicRoughnessTexture" in m for m in pbr):
         result["metallic_roughness"] = any("metallic" in d and "roughness" in d for d in channels)
     if doc.get("animations") or clip is not None or seconds is not None:
         result["animation"] = any(
-            c["seconds"] > 0 and c["skeleton_tracks"] > 0
+            c["seconds"] > 0 and (c["skeleton_tracks"] > 0 if profile == "organic" else c.get("tracks", 0) > 0)
             and (seconds is None or abs(c["seconds"]-seconds) <= 0.05)
             for c in candidates)
     return result
@@ -126,14 +133,20 @@ def main(argv=None):
     parser.add_argument("--height", type=float, help="Expected height in metres, tolerance 0.02 m")
     parser.add_argument("--clip", help="Exact imported animation name")
     parser.add_argument("--seconds", type=float, help="Expected duration, tolerance 0.05 s")
+    parser.add_argument("--profile", choices=("organic", "rigid", "mechanical"), default="organic")
+    parser.add_argument("--max-triangles", type=int)
     opts = parser.parse_args(argv)
+    if opts.max_triangles is not None and opts.max_triangles <= 0:
+        parser.error("Triangle budget must be positive")
+    if opts.profile != "organic" and opts.bones is not None:
+        parser.error("--bones requires organic profile")
     if opts.report.suffix.lower() != ".json" or opts.report.resolve() == opts.glb.resolve():
         parser.error("Use a separate JSON output file.")
     expected = {key: getattr(opts, key) for key in ("bones", "height", "clip", "seconds")}
     for value in (opts.bones, opts.height, opts.seconds):
         if value is not None and (not math.isfinite(value) or value <= 0):
             parser.error("Measurements must be finite and positive.")
-    report = {"ok": False, "scope": "isolated_import", "file": opts.glb.name, "expected": expected}
+    report = {"ok": False, "scope": "isolated_import", "file": opts.glb.name, "expected": expected, "profile": opts.profile}
     try:
         data = opts.glb.read_bytes()
         report["sha256"] = hashlib.sha256(data).hexdigest()
@@ -142,7 +155,7 @@ def main(argv=None):
         opts.report.parent.mkdir(parents=True, exist_ok=True)
         report.update(probe(data, editor, opts.report.parent.resolve()))
         report["bone_count"] = sum(map(len, report["skeletons"]))
-        report["checks"] = checks(report, doc, **expected)
+        report["checks"] = checks(report, doc, **expected, profile=opts.profile, max_triangles=opts.max_triangles)
         report["ok"] = all(report["checks"].values())
         status = 0 if report["ok"] else 1
         print("PASS" if not status else "FAIL", *[k for k,v in report["checks"].items() if not v])

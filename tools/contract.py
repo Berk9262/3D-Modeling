@@ -31,13 +31,16 @@ TASKS = {
 }
 
 
-def template(character):
+def template(character, profile=None):
     tasks = {}
     for key, (role, scope, output, criterion) in TASKS.items():
         tasks[key] = dict(agent=role, scope=scope, deliverable=output, acceptance=criterion,
                           state="open", reviewer="", finding="", improvement="", evidence="")
-    return dict(version=2, character=character, inputs="", protected="", tasks=tasks, changes=[],
+    doc = dict(version=2, character=character, inputs="", protected="", tasks=tasks, changes=[],
                 clothing={"mode": "GarmentCode", "patterns": {}, "mesh": ""})
+    if profile:
+        doc["pipeline_v2"] = dict(profile=profile, evidence={})
+    return doc
 
 
 def require(ok, message):
@@ -171,6 +174,34 @@ def check(path, source, seal=False):
             import garment
             garment.validate_pattern(read(output))
     proof = dict(contract=digest(path), source=digest(source))
+    if "pipeline_v2" in doc:
+        import pipeline_v2
+        config = doc["pipeline_v2"]
+        profile = config["profile"]
+        require(profile in pipeline_v2.PROFILES, "Unbekanntes Prüfprofil")
+        required = {"pixel", "godot"} | ({"modules"} if profile == "mechanical" else set())
+        require(set(config["evidence"]) == required, "Pipeline-2.0-Nachweise unvollständig")
+        proof["pipeline_v2"] = {}
+        for key in sorted(required):
+            entry = config["evidence"][key]
+            report = path.parent / entry["report"]
+            measured = path.parent / entry["input"]
+            require(pattern_key(path, report) == entry["report"] and
+                    pattern_key(path, measured) == entry["input"], "Nachweise im Vertragsordner halten")
+            require(report.resolve() != measured.resolve() and report.resolve() != source.resolve(),
+                    "Separate Nachweisdateien nötig")
+            data = read(report)
+            require(data.get("ok") is True, f"{key}: Prüfung nicht bestanden")
+            if key == "godot":
+                pipeline_v2.check_evidence(report, measured, profile)
+                require(measured.suffix.lower() == ".glb", "Godot-Nachweis benötigt GLB")
+            else:
+                require(data.get("input_sha256") == digest(measured), f"{key}: Eingabe verändert")
+                recomputed = (pipeline_v2.pixel_check if key == "pixel" else pipeline_v2.module_check)(read(measured))
+                require(recomputed["ok"] is True, f"{key}: Wiederholungsprüfung fehlgeschlagen")
+            proof["pipeline_v2"][key] = dict(report=digest(report), input=digest(measured))
+        require(doc["tasks"]["godot"]["state"] == "accepted", "Pipeline 2.0 fordert Godot-Abnahme")
+
     if seal:
         record.write_text(json.dumps(proof), encoding="utf-8")
     else:
@@ -186,6 +217,7 @@ def main():
         cmd.add_argument("contract", type=Path)
         if name == "init":
             cmd.add_argument("character")
+            cmd.add_argument("--profile", choices=("organic", "rigid", "mechanical"))
         elif name == "before":
             cmd.add_argument("task", choices=TASKS)
         else:
@@ -195,7 +227,7 @@ def main():
     if args.action == "init":
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("x", encoding="utf-8") as file:
-            json.dump(template(args.character), file, indent=2, ensure_ascii=False)
+            json.dump(template(args.character, args.profile), file, indent=2, ensure_ascii=False)
         print(path)
     elif args.action == "before":
         validate(read(path), before=args.task)

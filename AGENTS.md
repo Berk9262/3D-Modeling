@@ -13,3 +13,7 @@ Godot 4 ist die einzige Zielengine. Für alle neuen 3D-Charaktere gilt die einge
 - Bei einer großen Abweichung fragt die Leitung die Person vor der Änderung. Bis zur ausdrücklichen Entscheidung bleibt der betreffende Auftrag gesperrt. Die GitHub-Freigabe betrifft ausschließlich Erfahrungsberichte.
 - Nur die Leitung startet den Abschlussrender nach erfolgreichem Vertragscheck. Unteraufträge, Tests und Hilfsskripte dürfen keine Zwischenbilder rendern.
 - Das Protokoll und die Quelldateien bleiben lokal. Für Änderungen an den Werkzeugen laufen `python tools/workflow.py check` und `python -m unittest discover -s tests -v`.
+
+## Pipeline 2.0
+
+Für neue Aufträge [Pipeline 2.0](docs/pipeline-v2.md) lesen und Profilvertrag anlegen. Externe Tool-Pläne sind keine ausgeführten Belege. Nutze CPU-Standard und unabhängige Prüfung, keine Vorschau-Render.

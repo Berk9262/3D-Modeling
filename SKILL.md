@@ -29,6 +29,19 @@ Erkläre vor einem Schritt mit einem externen Werkzeug kurz, welches Projekt daf
 
 Nutze [die lokalen Werkzeugschritte](docs/werkzeuge.md) und `python tools/workflow.py pipeline plan` für die Auswahl. Protokolliere Einsatz, Prüfergebnis und begründete Auslassungen beim zugehörigen Auftrag. Verwende bei vorhandenen Gewichten, UVs oder Texturen ausschließlich den Prüfpfad am Export. Experimente zur Topologie und Abwicklung gehören auf separate Rohkopien. Vergleiche bei einer komprimierten Zweitfassung beide Rückimporte. Die Standarddatei bleibt erhalten. Die Werkzeuge ersetzen weder Nutzerentscheidungen noch Abnahme oder Spieltest.
 
+## Pipeline 2.0 – neue Aufträge
+
+Nutze für neue Aufträge den [Pipeline-2.0-Leitfaden](docs/pipeline-v2.md):
+`python tools/workflow.py v2 plan --profile organic|rigid|mechanical`.
+Wähle genau ein Prüfprofil pro Teilpaket, initialisiere den Vertrag mit
+`--profile`, prüfe sechs Ansichten mit maximal 5 % pro vergleichbarem Maß.
+Für mechanische Module zusätzlich Sockets, Achsen und Kollisionen prüfen.
+Erhalte Quelle und stabile Werkzeuge; externe Kandidaten bleiben isoliert
+und erst nach reproduzierbarem Vergleich zulässig. Keine GPU-Pflicht,
+keine kostenpflichtigen Dienste oder automatischen Downloads. Die
+Renderfreigabe bindet die neuen Prüfnachweise an die konkreten Dateien.
+Neue Kenntnisse bleiben lokale Entwürfe bis unabhängiger Prüfung und Freigabe.
+
 ## Genähte Kleidung
 
 Nutze bei jeder neuen oder überarbeiteten Stoffkleidung den [GarmentCode-Ablauf](docs/kleidung.md). Miss die Lagen und erstelle Schnittteile in cm. Exportiere bei offenem Modellauftrag mit `python tools/workflow.py pipeline garment DATEI.json .local/Schnitt.json --contract .local/vertrag.json`. Prüfe an einer Bahn Fadenlauf und Nahtzuordnung vor dem Vervielfältigen. Dokumentiere in `clothing.mesh`, wie die Schnittteile am Netz umgesetzt und geprüft wurden. Für Aufgaben ohne Stoffänderung trage `outside` unter `clothing.mode` ein und begründe es in `clothing.reason`. Prüfe bei Animationen die Kontakte mit Körper und Ausrüstung in Bewegung. Trenne Schnittmuster, Rig und optionale Stoffsimulation im Bericht.
