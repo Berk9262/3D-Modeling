@@ -21,6 +21,22 @@
         "three_quarter_front": 100,
         "three_quarter_back": 100
       }
+    },
+    {
+      "id": "width",
+      "landmark": "outer arms",
+      "values": {
+        "front": 90,
+        "back": 91
+      }
+    },
+    {
+      "id": "depth",
+      "landmark": "muzzle to rump",
+      "values": {
+        "left": 64,
+        "right": 65
+      }
     }
   ]
 }

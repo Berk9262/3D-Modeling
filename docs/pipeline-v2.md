@@ -32,7 +32,13 @@ mit Bildern. Die 5-%-Regel gilt für alle eingetragenen vergleichbaren Maße ein
 python tools/workflow.py v2 pixel examples/v2-pixel.json --report .local/pixel.json
 ```
 Formel: 200 × (max−min)/(max+min). Keine mittlere Abweichung als Ersatz.
-Alle sechs Ansichten müssen durch mindestens ein vergleichbares Maß abgedeckt sein.
+Drei eigene Messreihen sind Pflicht. Verwende als id oder als zusätzliches Feld
+`dimension` bei freien Bezeichnungen jeweils `height` (alle sechs Ansichten),
+`width` (nur front/back, alternativ id `span`) und `depth` (nur left/right).
+Ältere freie IDs ohne dimension bitte ergänzen und neu prüfen. Weitere
+Detailmaße werden ebenfalls einzeln geprüft. Fehlende oder falsch zugeordnete
+Reihen erscheinen in `missing_dimensions`. Die Software prüft die deklarierten
+Maße, die richtige Auswahl der Messpunkte bleibt eine eigene Sichtprüfung.
 Dreiviertelansichten nur für nicht perspektivisch verkürzte Maße verwenden.
 
 ## 3. Grundform, Detail, Module
@@ -44,6 +50,8 @@ Abnahme verboten. Blender bleibt die editierbare Masterquelle.
 ```sh
 python tools/workflow.py v2 modules examples/v2-modules.json --report .local/modules.json
 ```
+Eine Baugruppe pro Datei. Alle Module müssen über Gelenke vom ersten Modul aus
+erreichbar sein. Getrennte Teilgruppen erscheinen in `unreachable_from_first`.
 Globale Socket-Koordinaten in Metern, gemeinsame ungerichtete Drehachse,
 max. 1 mm und 1°. Kollisionskörper-ID je Teil. Die Eingabe muss am tatsächlichen
 Modell erhoben werden. Dieser Prüfer belegt keine physikalischen Kontakte oder

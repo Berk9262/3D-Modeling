@@ -36,6 +36,8 @@ def pixel_check(data):
         raise ValueError("No independent rescaling or perspective width comparisons")
     rows = []
     ids = set()
+    required = {"height": set(VIEWS), "width": {"front", "back"}, "depth": {"left", "right"}}
+    complete = set()
     for row in data["measurements"]:
         name = row["id"]
         views = row["values"]
@@ -46,6 +48,9 @@ def pixel_check(data):
             raise ValueError("At least two known comparable views are required")
         if not isinstance(row.get("landmark"), str) or not row["landmark"].strip():
             raise ValueError("Define homologous landmarks")
+        dimension = row.get("dimension", "width" if name == "span" else name)
+        if dimension in required and set(views) == required[dimension]:
+            complete.add(dimension)
         vals = [positive(v) for v in views.values()]
         lo, hi = min(vals), max(vals)
         deviation = 200 * ((1-lo/hi)/(1+lo/hi))
@@ -53,7 +58,9 @@ def pixel_check(data):
     if not rows:
         raise ValueError("Missing measurement evidence")
     covered = set().union(*(set(row["values"]) for row in data["measurements"]))
-    return dict(ok=all(r["ok"] for r in rows) and covered == set(VIEWS),
+    missing = sorted(set(required) - complete)
+    return dict(ok=all(r["ok"] for r in rows) and not missing,
+                missing_dimensions=missing,
                 threshold_percent=5, covered_views=sorted(covered), measures=rows,
                 scope="declared landmarks only; not automatic image or camera validation")
 
@@ -79,14 +86,20 @@ def module_check(data):
     if not ids:
         raise ValueError("No modules")
     rows, seen = [], set()
+    neighbors = {module: set() for module in ids}
     for joint in data["connections"]:
-        a, b = joint["modules"]
+        pair = joint["modules"]
+        if not isinstance(pair, list) or len(pair) != 2 or not contract.filled(joint["id"]):
+            raise ValueError("Expected named joint with two module IDs")
+        a, b = pair
         if a == b or a not in ids or b not in ids:
             raise ValueError("Unknown/self connection")
         key = tuple(sorted((a, b))) + (joint["id"],)
         if key in seen:
             raise ValueError("Duplicate connection")
         seen.add(key)
+        neighbors[a].add(b)
+        neighbors[b].add(a)
         p, q = (vector(joint[k]) for k in ("position_a_m", "position_b_m"))
         u, v = (vector(joint[k]) for k in ("axis_a", "axis_b"))
         dot = sum(x*y for x,y in zip(u,v)) / (positive(math.hypot(*u))*positive(math.hypot(*v)))
@@ -94,8 +107,15 @@ def module_check(data):
         distance = math.dist(p,q)
         rows.append(dict(id=joint["id"], position_error_m=distance, axis_error_deg=angle,
                          ok=distance <= 0.001 and angle <= 1))
-    connected = {m for row in data["connections"] for m in row["modules"]}
+    connected = set()
+    pending = [data["modules"][0]["id"]]
+    while pending:
+        module = pending.pop()
+        if module not in connected:
+            connected.add(module)
+            pending.extend(neighbors[module] - connected)
     return dict(ok=bool(rows) and connected == ids and all(r["ok"] for r in rows),
+                unreachable_from_first=sorted(ids - connected),
                 connections=rows, scope="declared socket coordinates; runtime collision test separate")
 
 

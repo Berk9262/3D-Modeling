@@ -15,7 +15,9 @@ from test_godot_receipt import sample
 def sheet():
     return dict(views=list(v2.VIEWS), scale="common", projection="orthographic",
                 measurements=[dict(id="height", landmark="ground to head",
-                                   values=dict.fromkeys(v2.VIEWS, 100))])
+                                   values=dict.fromkeys(v2.VIEWS, 100)),
+                              dict(id="span", landmark="outer arms", values={"front":90, "back":90}),
+                              dict(id="depth", landmark="profile", values={"left":60, "right":60})])
 
 
 def modules():
@@ -43,6 +45,36 @@ class V2Tests(unittest.TestCase):
         d["projection"] = "perspective"
         with self.assertRaises(ValueError):
             v2.pixel_check(d)
+
+    def test_height_alone_cannot_pass(self):
+        data = sheet()
+        data["measurements"] = data["measurements"][:1]
+        self.assertFalse(v2.pixel_check(data)["ok"])
+
+    def test_dimension_pairs_and_custom_labels(self):
+        data = sheet()
+        width = data["measurements"][1]
+        width.update(id="outer arms, px", dimension="width")
+        self.assertTrue(v2.pixel_check(data)["ok"])
+        width["values"] = {"left":90, "right":90}
+        self.assertFalse(v2.pixel_check(data)["ok"])
+
+    def test_exact_five_and_over(self):
+        row = sheet()
+        row["measurements"][1]["values"] = {"front":390, "back":410}
+        self.assertTrue(v2.pixel_check(row)["ok"])
+        row["measurements"][1]["values"]["back"] = 411
+        self.assertFalse(v2.pixel_check(row)["ok"])
+
+    def test_two_disconnected_pairs_then_bridge(self):
+        data = modules()
+        for name in ("wheel", "axle"):
+            data["modules"].append(dict(id=name, type="rigid", collider=name + "_shape"))
+        joint = data["connections"][0]
+        data["connections"].append(dict(joint, id="hub", modules=["wheel","axle"]))
+        self.assertFalse(v2.module_check(data)["ok"])
+        data["connections"].append(dict(joint, id="mount", modules=["axle","hull"]))
+        self.assertTrue(v2.module_check(data)["ok"])
 
     def test_module_tolerance(self):
         d = modules()
