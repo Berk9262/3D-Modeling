@@ -3,28 +3,28 @@
     "url": "https://github.com/LucasLuchetta/GeoMeshy",
     "revision": "860dfed9517946c7d7080fddbef5c928d38d93b9",
     "license": "MIT",
-    "hardware": "Rust stable; CPU; RAM not specified",
+    "hardware": "Rust stable with Cargo.lock, CPU. No GPU or scene rendering.",
     "gpu": false,
     "profiles": [
       "rigid",
       "mechanical"
     ],
-    "stage": "model",
+    "stage": "modell",
     "note": "eval only; build renders",
-    "status": "source_reviewed_not_runtime_qualified"
+    "status": "cpu_smoke_only"
   },
   "decimod": {
     "url": "https://github.com/pdeswardt/decimod",
     "revision": "ea6e3a9758f41f4a4fc8437c3dabd9605b79f132",
     "license": "GPL-3.0-or-later",
-    "hardware": "Blender 5.2 baseline; CPU baking possible",
+    "hardware": "Upstream Blender 5.2 baseline. Offline CPU bridge on Blender with Cycles.",
     "gpu": false,
     "profiles": [
       "rigid"
     ],
     "stage": "uv",
     "note": "static copy only; no merged mechanical modules",
-    "status": "source_reviewed_not_runtime_qualified"
+    "status": "cpu_smoke_only"
   },
   "mat-baker": {
     "url": "https://github.com/SANJAYA3D/Mat-Baker",
@@ -38,8 +38,8 @@
       "mechanical"
     ],
     "stage": "material",
-    "note": "manual add-on on copy; no preview",
-    "status": "source_reviewed_not_runtime_qualified"
+    "note": "Isolated CPU material slot bake on imported GLB, no preview",
+    "status": "cpu_smoke_only"
   },
   "meshvet": {
     "url": "https://github.com/riouou/meshvet",
@@ -54,7 +54,7 @@
     ],
     "stage": "export",
     "note": "check only; own polygon budget",
-    "status": "source_reviewed_not_runtime_qualified"
+    "status": "local_diagnostic_only"
   },
   "assetfurnace": {
     "url": "https://github.com/Bingeljell/image-to-3dlab",
@@ -68,8 +68,8 @@
       "mechanical"
     ],
     "stage": "export",
-    "note": "read-only mesh_health.py; no full stack",
-    "status": "source_reviewed_not_runtime_qualified"
+    "note": "Read-only mesh_health.py and glb_forensics.py, no repair or full stack",
+    "status": "cpu_smoke_only"
   },
   "skintokens": {
     "url": "https://github.com/VAST-AI-Research/SkinTokens",
@@ -95,23 +95,38 @@
       "rigid",
       "mechanical"
     ],
-    "stage": "reference",
+    "stage": "modell",
     "note": "optional calibrated multiview; no core TRELLIS dependency",
     "status": "source_reviewed_not_runtime_qualified"
   },
   "blender-lab-mcp": {
     "url": "https://projects.blender.org/lab/blender_mcp",
-    "revision": null,
-    "license": "GPL-3.0-or-later (verify exact release)",
-    "hardware": "Blender 5.1+, local add-on and MCP client",
+    "revision": "dbbf836ad4b1025f14a2b3b504c43903f39e0b04",
+    "license": "GPL-3.0-or-later",
+    "hardware": "Standalone summary tested with Blender 4.3.2. Live add-on requires 5.1+.",
     "gpu": false,
     "profiles": [
       "organic",
       "rigid",
       "mechanical"
     ],
-    "stage": "model",
-    "note": "manual; isolated VM, no credentials; arbitrary code executes without guards",
-    "status": "documentation_reviewed_not_runtime_qualified"
+    "stage": "modell",
+    "note": "Server 1.0.2 toolcode only, saved scene summary. No socket, add-on or arbitrary MCP calls.",
+    "status": "cpu_smoke_only"
+  },
+  "dream-loop": {
+    "url": "https://github.com/Berk9262/dream-loop",
+    "revision": "9bddb901f7d071cfefdd21e264267c757177a9df",
+    "license": "MIT",
+    "hardware": "CPU, Blender, Python, Pillow, NumPy",
+    "gpu": false,
+    "profiles": [
+      "organic",
+      "mechanical",
+      "rigid"
+    ],
+    "stage": "gesicht",
+    "note": "Bundled method adaptation. Numeric review before acceptance. Independent visual review afterwards.",
+    "status": "local_adaptation"
   }
 }

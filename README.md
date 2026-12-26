@@ -113,4 +113,4 @@ Workflow, Skripte und Wissenskarten stehen unter der [MIT-Lizenz](LICENSE).
 
 ## Pipeline 2.0 (CPU-first)
 
-[Planung, neue Prüfprofile und experimentelle Adapter](docs/pipeline-v2.md). Die neue CLI ist optional und bestehende Befehle bleiben erhalten.
+Neue Profilaufträge verwenden die [lokale Werkzeugrunde](docs/werkzeugrunde.md) und die [technische Abnahme](docs/pipeline-v2.md). Der Lauf wählt die eingerichteten Werkzeuge anhand von Modelltyp und Eingaben. Dream Loop vergleicht sechs Konturen mit dem Ziel und der Vorversion. Der vollständige Ablauf bleibt ohne bezahlte API und ohne TRELLIS.2 im CPU-Pfad nutzbar. Die bisherigen Einzelbefehle und Altverträge bleiben verfügbar.

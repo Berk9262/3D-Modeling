@@ -2,13 +2,11 @@
 import argparse
 import json
 import math
-import os
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 
 import contract
+import local_tools
+from local_tools import adapter_command, execute_adapter
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "docs" / "pipeline-v2-tools.json"
@@ -141,27 +139,6 @@ def plan(profile, gpu=False):
                 render="only after contract seal/check", promotion="reviewed measured regression evidence only")
 
 
-def adapter_command(tool, executable, source, output=None, checkout=None, blender=None):
-    """Explicit local CLI argv. No downloads, shell interpolation, servers or renders."""
-    e, s = str(executable), str(source)
-    o = str(output) if output else None
-    if tool == "geomeshy":
-        # build automatically creates a PNG; eval without --png does not.
-        return [e, "eval", source.read_text(encoding="utf-8").strip(), "-o", o]
-    if tool == "decimod":
-        return [e, "--background", "--factory-startup", "--disable-autoexec", "--python",
-                str(checkout/"scripts/decimate_bake.py"), "--", s, o, "10000", "1024", "32"]
-    if tool == "meshvet":
-        return [e, "check", s, "--engine", "godot", "--json", "--blender-path", str(blender)]
-    if tool == "assetfurnace":
-        return [e, str(checkout/"scripts/mesh_health.py"), s]
-    if tool == "skintokens":
-        return [e, str(checkout/"demo.py"), "--input", s, "--output", o, "--use_transfer"]
-    if tool == "pixal3d":
-        return [e, str(checkout/"inference_mv.py"), "--views_dir", s, "--output", o, "--low_vram"]
-    raise ValueError("Manual integration; no executable adapter for this tool")
-
-
 def sha(path):
     return contract.digest(path)
 
@@ -191,82 +168,6 @@ def learn(baseline, candidate, output):
     return dict(status="local_draft", approved=False)
 
 
-def execute_adapter(args, cfg):
-    """Run only explicitly approved local commands inside operator-provisioned isolation.
-
-    This is not an OS sandbox. The operator must supply an offline disposable VM.
-    Source copies and fresh outputs prevent accidental overwrite by normal tools.
-    """
-    if not args.isolated or not args.contract or not args.checkout or not args.report:
-        raise ValueError("Execution requires --isolated --contract --checkout --report")
-    doc = contract.read(args.contract)
-    if doc.get("pipeline_v2", {}).get("profile") != args.profile:
-        raise ValueError("Contract profile mismatch")
-    phase = {"geomeshy":"modell", "decimod":"uv", "meshvet":"export",
-             "assetfurnace":"export", "skintokens":"rig", "pixal3d":"modell"}[args.tool]
-    contract.validate(doc, before=phase)
-    checkout = args.checkout.resolve(strict=True)
-    revision = subprocess.check_output(["git","-C",str(checkout),"rev-parse","HEAD"],
-                                        text=True, timeout=30).strip()
-    if revision != cfg["revision"]:
-        raise ValueError("Unexpected upstream revision")
-    if subprocess.check_output(["git","-C",str(checkout),"status","--porcelain",
-                                "--untracked-files=no"], text=True, timeout=30).strip():
-        raise ValueError("Modified tracked upstream source")
-    if args.report.exists():
-        raise ValueError("New report required")
-    exe = args.exe.resolve(strict=True)
-    if not exe.is_file():
-        raise ValueError("Executable file required")
-    source = args.source.resolve(strict=True)
-    if args.output and args.output.resolve() == args.report.resolve():
-        raise ValueError("Separate report and model output required")
-    if source.is_dir():
-        if args.tool != "pixal3d" or not (source/"transforms.json").is_file():
-            raise ValueError("Expected calibrated view directory")
-        if any(p.is_symlink() for p in source.rglob("*")):
-            raise ValueError("Symlinks not allowed in view directory")
-        inputs = sorted(p for p in source.rglob("*") if p.is_file())
-    else:
-        inputs = [source]
-    before = {str(p): sha(p) for p in inputs}
-    if not before:
-        raise ValueError("No inputs")
-    with tempfile.TemporaryDirectory(prefix="v2-adapter-") as work:
-        work = Path(work)
-        copied = work/source.name
-        if source.is_dir():
-            shutil.copytree(source, copied)
-        else:
-            shutil.copyfile(source, copied)
-        candidate = work/"candidate.glb" if args.output else None
-        command = adapter_command(args.tool, exe, copied, candidate, checkout,
-                                  args.blender.resolve(strict=True) if args.blender else None)
-        env = os.environ.copy()
-        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
-                   HF_DATASETS_OFFLINE="1", DISABLE_TELEMETRY="true")
-        proc = subprocess.run(command, cwd=checkout, env=env, capture_output=True,
-                              text=True, errors="replace", timeout=args.timeout)
-        intact = all(sha(Path(p)) == digest for p,digest in before.items())
-        result = dict(status="executed_not_quality_approved", tool=args.tool,
-                      revision=revision, exit_code=proc.returncode, source_unchanged=intact,
-                      input_sha256=before, stdout=proc.stdout[-20000:], stderr=proc.stderr[-20000:])
-        ok = proc.returncode == 0 and intact
-        if candidate is not None and ok:
-            import godot_receipt
-            try:
-                godot_receipt.glb_info(candidate.read_bytes())
-                with candidate.open("rb") as src, args.output.open("xb") as dst:
-                    shutil.copyfileobj(src,dst)
-                result["candidate_sha256"] = sha(args.output)
-            except (OSError, ValueError):
-                ok = False
-        result["execution_ok"] = ok
-        with args.report.open("x", encoding="utf-8") as f:
-            json.dump(result,f,indent=2,ensure_ascii=False)
-        return result
-
-
 def register(parser):
     sub = parser.add_subparsers(dest="v2_step", required=True)
     p = sub.add_parser("plan")
@@ -279,13 +180,19 @@ def register(parser):
     p = sub.add_parser("learn")
     for name in ("baseline", "candidate", "output"):
         p.add_argument(name, type=Path)
+    import tool_run
+    tool_run.register(sub.add_parser("run", help="Local profile-aware tool round"))
     p = sub.add_parser("adapter")
-    p.add_argument("tool", choices=("geomeshy","decimod","meshvet","assetfurnace","skintokens","pixal3d"))
+    p.add_argument("tool", choices=tuple(local_tools.OUTPUTS) + local_tools.DIAGNOSTICS)
     p.add_argument("source", type=Path)
     p.add_argument("--exe", type=Path, required=True)
     p.add_argument("--output", type=Path)
     p.add_argument("--checkout", type=Path)
     p.add_argument("--blender", type=Path)
+    p.add_argument("--weights", type=Path)
+    p.add_argument("--weights-sha256")
+    p.add_argument("--exe-sha256")
+    p.add_argument("--diagnostic", action="store_true")
     p.add_argument("--profile", choices=PROFILES, required=True)
     p.add_argument("--gpu", action="store_true")
     p.add_argument("--execute", action="store_true", help="Execute explicitly reviewed local tool")
@@ -297,7 +204,10 @@ def register(parser):
 
 def run(args):
     step = args.v2_step
-    if step == "plan":
+    if step == "run":
+        import tool_run
+        result = tool_run.run(args)
+    elif step == "plan":
         result = plan(args.profile, args.gpu)
     elif step in ("pixel", "modules"):
         result = (pixel_check if step == "pixel" else module_check)(contract.read(args.input))
@@ -308,18 +218,20 @@ def run(args):
     elif step == "learn":
         result = learn(args.baseline, args.candidate, args.output)
     else:
-        cfg = catalog()[args.tool]
+        cfg = catalog()[local_tools.project(args.tool)]
         if args.profile not in cfg["profiles"] or cfg["gpu"] and not args.gpu:
             raise ValueError("Tool not eligible for profile/hardware")
         if args.tool in ("geomeshy","decimod","skintokens","pixal3d"):
             if not args.output or args.output.exists() or args.output.suffix != ".glb":
                 raise ValueError("Separate new GLB output required")
-        if args.tool in ("decimod","assetfurnace","skintokens","pixal3d") and not args.checkout:
+        if args.tool not in ("meshvet", "geomeshy") and not args.checkout:
             raise ValueError("Pinned reviewed checkout required")
+        if args.tool in ("blender-lab-mcp", "mat-baker") and (not args.output or args.output.exists()):
+            raise ValueError("Choose a new output directory for maps or JSON file for Lab")
         if args.tool == "meshvet" and not args.blender:
             raise ValueError("Blender 5.3+ path required")
         result = dict(status="planned_not_executed", argv=adapter_command(
-            args.tool, args.exe, args.source, args.output, args.checkout, args.blender),
+            args.tool, args.exe, args.source, args.output, args.checkout, args.blender, args.weights),
             required_revision=cfg["revision"], isolated_environment_required=True)
         if args.execute:
             if not 1 <= args.timeout <= 3600:

@@ -1,8 +1,7 @@
 # Pipeline 2.0 – CPU-first, experimentelle Werkzeuge getrennt
 
 Der bestehende Blender/Godot-Workflow bleibt der stabile Pfad. Die neuen lokalen
-Python-Prüfer sind ohne Zusatzpakete nutzbar. Drittsysteme sind **Kandidaten**,
-keine bestätigten Produktionswerkzeuge. Kein automatischer Download von Modellen,
+Python-Prüfer sind ohne Zusatzpakete nutzbar. Externe Werkzeuge erzeugen getrennte Kandidaten und Diagnosen. Kein automatischer Download von Modellen,
 kein Cloud-Dienst, keine bezahlte API, kein automatisches Zusammenführen.
 
 ## 1. Auftrag und Planung
@@ -57,54 +56,13 @@ max. 1 mm und 1°. Kollisionskörper-ID je Teil. Die Eingabe muss am tatsächlic
 Modell erhoben werden. Dieser Prüfer belegt keine physikalischen Kontakte oder
 Kollisionsfreiheit; diese separat in Godot über Bewegung testen.
 
-## 4. Drittsysteme und Sicherheitsgrenzen
-Der maschinenlesbare [Katalog](pipeline-v2-tools.json) enthält Quellen, geprüfte
-Git-Revisionen (soweit zugänglich), Lizenz des Codes und Hardware. Modelle und
-transitive Abhängigkeiten können andere Lizenzen haben. Prüfe diese separat.
-```sh
-python tools/install_pipeline_v2.py geomeshy
-python tools/install_pipeline_v2.py geomeshy --fetch
-```
-Der erste Befehl zeigt den Plan, der zweite lädt gepinnte Quellen in .local,
-ohne Build, Submodule, Setup oder KI-Gewichte auszuführen. Abhängigkeiten nach
-Upstream-Anleitung in einer separaten VM/Umgebung installieren, keine privaten
-Dateien oder Zugangsdaten einbinden. Netzwerk nach Beschaffung deaktivieren.
-Kein automatisches Upgrade. Revision und lokale Änderungen vor Ausführung prüfen.
-Kein Tool übernimmt ein Modell ohne unabhängige Gegenprüfung.
+## 4. Werkzeugrunde
 
-`workflow.py v2 adapter TOOL QUELLE --exe PFAD --profile PROFIL ...` erzeugt
-**argv als JSON**, führt standardmäßig keine fremden Prozesse aus. Optional
-`--execute --isolated --checkout PINNED --contract VERTRAG --report NEU.json`
-startet den lokalen Adapter explizit: nur in einer bereits vom Operator
-eingerichteten offline VM ohne Zugangsdaten (kein eingebauter OS-Sandbox-Schutz).
-Prüft Revision, offene Vertragsphase und liest eine Eingabekopie. Frische GLB
-und Ausführungsprotokoll sind noch keine Qualitätsabnahme. Offline-Variablen
-für Modellbibliotheken sind keine Netzwerk-Firewall. Für lokales Experiment nur
-eine Rohkopie nutzen und die Quelldatei vor/nach der Ausführung hashen.
-Die folgenden Adapter sind explizite Schnittstellen, noch keine produktiv qualifizierten Runner:
-- GeoMeshy: `eval` mit Ausdrucksdatei und neuer `--output .glb`; kein PNG.
-- Decimod: nur starre, ungeriggte Rohkopien; `--checkout`, Blender als `--exe`,
-  neue `--output`; Standardversuch 10k Dreiecke, 1024px, 32 Samples.
-  Kein Zusammenfassen von mechanischen Modulen. Baking ist Texturerzeugung,
-  keine Modellvorschau; keine Bildrender vor Abnahme.
-- Meshvet: `check --engine godot --json`; `--blender` 5.3+; kein fix.
-  Eigenes Dreiecksbudget unabhängig prüfen.
-- AssetFurnace: nur `scripts/mesh_health.py` mit Python, NumPy und trimesh
-  (`--checkout`), ohne repair. Keine volle Pipeline installieren, kein TRELLIS.
-  Ergebnis ist eine strukturelle Diagnose, kein automatisches Bestehen.
-- SkinTokens: optional, `--gpu`, `--checkout`, eigene lokale Python-Umgebung,
-  neue GLB, use_transfer. Extremposen und Originaltexturen gegenprüfen.
-- Pixal3D: nur separat und optional, `--gpu`, `--checkout`, kalibrierte
-  views_dir mit transforms.json, neue GLB. Main benötigt TRELLIS.2 als Basis;
-  daher auf dem CPU-Pfad ausgeschlossen. Kein automatischer Download.
-- Mat-Baker: Add-on aus gepinnter Quelle in isoliertem Blender 4.2+ manuell
-  installieren. Nur Materialkopien, exportierte PBR-Kanäle und Farbräume prüfen,
-  keine Preview Material-Funktion. Originalmaterialien schützen.
-- Blender Lab MCP: manuelle Einrichtung (5.1+); offizieller Server kann
-  beliebigen generierten Code ausführen. Nur VM ohne private Daten, keine
-  Verbindung zu Produktivszene; bestehendes lesendes MCP bleibt verfügbar.
-  Exakte Release-Lizenz/Revision vor Einsatz bestätigen.
-- Godot: stabile 4.x mit Jolt (>=4.4). 4.9 dev nur separater Vergleich, nicht Standard.
+Für jeden neuen Profilauftrag den [Ablauf mit Einrichtung und Ergebnisprüfung](werkzeugrunde.md) verwenden.
+Die [Quellenliste](pipeline-v2-tools.json) hält Revisionen, Lizenzen und Hardwareanforderungen fest.
+Nur die für das Profil und die Eingaben passenden Werkzeuge starten. Die technische
+Dream-Loop-Runde liefert die sechs Konturen und das Maßblatt für den Pixel-Checker.
+Unabhängige Prüfung und gegebenenfalls zusätzliche Landmarken bleiben erforderlich.
 
 ## 5. Export und Abnahme
 ```sh
@@ -143,12 +101,4 @@ erzeugt synthetische Würfel und ein animiertes Modul in einem temporären
 Ordner, importiert sie unter beiden Profilen und testet die Ablehnung eines
 ungeriggten Modells als organic. Keine Renderbilder, kein Originalasset.
 
-Stand der lokalen Prüfung (25.12.2026): Blender 4.3.2, Godot 4.8 stable.
-56 Unit-Tests mit GODOT gesetzt: 55 bestanden, GarmentCode-Export übersprungen
-(Submodul/Abhängigkeiten fehlen); vier vorhandene Wissenskarten gültig.
-Starres und mechanisch animiertes synthetisches GLB im echten Godot-Import
-bestanden; keine Aussage über komplexe Landschiffe oder Animationstreue.
-Mat-Baker: Upstream-Smoke-Suite mit simulierter bpy-API bestanden; kein echter Bake.
-GeoMeshy, Decimod, Meshvet, AssetFurnace, SkinTokens, Pixal3D: Quell- und
-Schnittstellenprüfung, keine Ausführung der Model-Pipeline; Blender Lab MCP
-nur Dokumentationsprüfung. Nicht als Produktionsfreigabe interpretieren.
+Der [Prüfstand der Werkzeugrunde](werkzeugrunde.md#prüfstand) dokumentiert die lokal ausgeführten Schritte und die Grenzen der Tests.

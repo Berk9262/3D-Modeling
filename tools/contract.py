@@ -39,7 +39,8 @@ def template(character, profile=None):
     doc = dict(version=2, character=character, inputs="", protected="", tasks=tasks, changes=[],
                 clothing={"mode": "GarmentCode", "patterns": {}, "mesh": ""})
     if profile:
-        doc["pipeline_v2"] = dict(profile=profile, evidence={})
+        doc["pipeline_v2"] = dict(profile=profile, evidence={}, tool_run={
+            "report": "", "target": "", "silhouette_config": "", "exceptions": {}})
     return doc
 
 
@@ -202,6 +203,12 @@ def check(path, source, seal=False):
             proof["pipeline_v2"][key] = dict(report=digest(report), input=digest(measured))
         require(doc["tasks"]["godot"]["state"] == "accepted", "Pipeline 2.0 fordert Godot-Abnahme")
 
+        # Legacy contracts without a round remain readable.
+        if "tool_run" in config:
+            import tool_run
+            proof["tool_run"] = tool_run.verify_summary(
+                path, source, path.parent/config["evidence"]["godot"]["input"], profile, config["tool_run"])
+
     if seal:
         record.write_text(json.dumps(proof), encoding="utf-8")
     else:
@@ -240,5 +247,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, KeyError, TypeError) as exc:
         sys.exit(str(exc))

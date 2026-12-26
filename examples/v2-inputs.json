@@ -1,0 +1,6 @@
+{
+  "blend": "figur.blend",
+  "glb": "figur.glb",
+  "target": "ansichten.png",
+  "silhouette_config": "ansichten.json"
+}

@@ -42,6 +42,16 @@ keine kostenpflichtigen Dienste oder automatischen Downloads. Die
 Renderfreigabe bindet die neuen Prüfnachweise an die konkreten Dateien.
 Neue Kenntnisse bleiben lokale Entwürfe bis unabhängiger Prüfung und Freigabe.
 
+Nutze die [Werkzeugrunde](docs/werkzeugrunde.md) in jedem neuen Profilauftrag.
+Führe vor der Abnahme mit offenen Aufgaben `python tools/workflow.py v2 run` aus.
+Starte Dream Loop mit dem Zielblatt und einer dazu passenden Maskenkonfiguration.
+Miss nach jeder Korrektur neu und übergib die Vorversion über `--previous`.
+Prüfe Blender Lab, Mat-Baker, AssetFurnace und Meshvet am tatsächlichen Stand.
+Für starre Rohkopien kommen GeoMeshy und Decimod infrage. SkinTokens und
+Pixal3D sind lokale GPU-Optionen. Lade keine Gewichte automatisch.
+Melde Abweichungen je Ansicht, übersprungene Werkzeuge und deren Gründe.
+Belege den Stand mit `pipeline_v2.tool_run` und lasse ihn unabhängig prüfen.
+
 ## Genähte Kleidung
 
 Nutze bei jeder neuen oder überarbeiteten Stoffkleidung den [GarmentCode-Ablauf](docs/kleidung.md). Miss die Lagen und erstelle Schnittteile in cm. Exportiere bei offenem Modellauftrag mit `python tools/workflow.py pipeline garment DATEI.json .local/Schnitt.json --contract .local/vertrag.json`. Prüfe an einer Bahn Fadenlauf und Nahtzuordnung vor dem Vervielfältigen. Dokumentiere in `clothing.mesh`, wie die Schnittteile am Netz umgesetzt und geprüft wurden. Für Aufgaben ohne Stoffänderung trage `outside` unter `clothing.mode` ein und begründe es in `clothing.reason`. Prüfe bei Animationen die Kontakte mit Körper und Ausrüstung in Bewegung. Trenne Schnittmuster, Rig und optionale Stoffsimulation im Bericht.
