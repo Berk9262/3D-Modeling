@@ -1,0 +1,15 @@
+{
+  "segmentation": {
+    "method": "chroma_or_dark_center",
+    "chroma_gt": 42,
+    "max_rgb_lt": 134
+  },
+  "views": {
+    "front":               {"box": [0, 0, 550, 469],      "yaw": 0},
+    "back":                {"box": [900, 0, 1536, 469],   "yaw": 180},
+    "left":                {"box": [0, 510, 470, 975],    "yaw": 90},
+    "right":               {"box": [550, 0, 900, 469],    "yaw": -90},
+    "three_quarter_front": {"box": [470, 510, 980, 975],  "yaw": 35},
+    "three_quarter_back":  {"box": [980, 510, 1536, 975], "yaw": 145}
+  }
+}

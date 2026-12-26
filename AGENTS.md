@@ -13,3 +13,9 @@ Godot 4 ist die einzige Zielengine. Für alle neuen 3D-Charaktere gilt die einge
 - Bei einer großen Abweichung fragt die Leitung die Person vor der Änderung. Bis zur ausdrücklichen Entscheidung bleibt der betreffende Auftrag gesperrt. Die GitHub-Freigabe betrifft ausschließlich Erfahrungsberichte.
 - Nur die Leitung startet den Abschlussrender nach erfolgreichem Vertragscheck. Unteraufträge, Tests und Hilfsskripte dürfen keine Zwischenbilder rendern.
 - Das Protokoll und die Quelldateien bleiben lokal. Für Änderungen an den Werkzeugen laufen `python tools/workflow.py check` und `python -m unittest discover -s tests -v`.
+
+## Pipeline 2.0
+
+Für neue Aufträge [Pipeline 2.0](docs/pipeline-v2.md) lesen und Profilvertrag anlegen. Externe Tool-Pläne sind keine ausgeführten Belege. Nutze CPU-Standard und unabhängige Prüfung, keine Vorschau-Render.
+
+Für jeden neuen Modellauftrag die [Werkzeugrunde](docs/werkzeugrunde.md) als Standard verwenden. Zuerst mit dem Profil planen, dann vor Abnahme auf den Arbeitskopien die eingerichteten, passenden Werkzeuge mit `python tools/workflow.py v2 run` im isolierten Offline-System ausführen. Für Folgerunden denselben Referenzstand und `--previous` verwenden. Die Leitung wertet `summary.json` und die Messwerte aus. Bei `rework` korrigieren und erneut testen. Keine selbstständige Übernahme von Varianten, kein Ersetzen der Quelle. Fehlende Programme, ausgenommene Schritte und experimentelle Ergebnisse im Vertrag benennen. Weder ein erfolgreicher Prozess noch ein grüner Import gibt das Rendering frei.

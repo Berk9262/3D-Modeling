@@ -14,3 +14,4 @@ DerivedDataCache/
 *.umap
 
 .godot/
+.dream-loop/

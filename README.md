@@ -110,3 +110,7 @@ Der [Aufgabenvertrag](docs/aufgabenvertrag.md) beschreibt Übergaben, Rückfrage
 Die Produktionsbeispiele zeigen, wie sich Profiltiefe, UVs und die Lesbarkeit von Effekten prüfen lassen. Frühere Ergebnisse gelten für die dort genannten Modelle und Programmversionen. Dokumentiere für jede neue GLB den eigenen Test in Godot 4 mit Versionsangabe und den noch offenen Punkten.
 
 Workflow, Skripte und Wissenskarten stehen unter der [MIT-Lizenz](LICENSE).
+
+## Pipeline 2.0 (CPU-first)
+
+Neue Profilaufträge verwenden die [lokale Werkzeugrunde](docs/werkzeugrunde.md) und die [technische Abnahme](docs/pipeline-v2.md). Der Lauf wählt die eingerichteten Werkzeuge anhand von Modelltyp und Eingaben. Dream Loop vergleicht sechs Konturen mit dem Ziel und der Vorversion. Der vollständige Ablauf bleibt ohne bezahlte API und ohne TRELLIS.2 im CPU-Pfad nutzbar. Die bisherigen Einzelbefehle und Altverträge bleiben verfügbar.
