@@ -84,21 +84,6 @@
     "note": "optional isolated inference; weights license separately",
     "status": "source_reviewed_not_runtime_qualified"
   },
-  "pixal3d": {
-    "url": "https://github.com/TencentARC/Pixal3D",
-    "revision": "f7cf38429b0bd264f1995f0f8743a88b1c728b94",
-    "license": "MIT (code)",
-    "hardware": "CUDA/TRELLIS.2 base; exact minimum VRAM unverified",
-    "gpu": true,
-    "profiles": [
-      "organic",
-      "rigid",
-      "mechanical"
-    ],
-    "stage": "modell",
-    "note": "optional calibrated multiview; no core TRELLIS dependency",
-    "status": "source_reviewed_not_runtime_qualified"
-  },
   "blender-lab-mcp": {
     "url": "https://projects.blender.org/lab/blender_mcp",
     "revision": "dbbf836ad4b1025f14a2b3b504c43903f39e0b04",

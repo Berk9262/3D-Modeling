@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 
@@ -12,15 +13,18 @@ TASKS = {
     "referenz": ("Referenzanalyse", "Vorgaben und Annahmen", "Maßblatt",
                  "Ansichten, Maße, Erkennungsmerkmale und Widersprüche erfasst"),
     "modell": ("Modellierung", "Körper und Anbauteile", "Editierbare Geometrie",
-               "Teilzahl, Profil, Anschlüsse und Topologie geprüft"),
+               "Teilzahl, Profil, Anschlüsse und Topologie geprüft. Graubilder je Baustufe neben dem Blatt "
+               "angesehen, größte Abweichung korrigiert"),
     "gesicht": ("Formprüfung", "Gesicht und Silhouette", "Vergleich der Messpunkte",
-                "Augen, Ausdruck und Außenkontur aus mehreren Richtungen abgeglichen"),
+                "Augen, Ausdruck und Außenkontur aus mehreren Richtungen abgeglichen. Form abgenommen, "
+                "bevor UV und Material beginnen"),
     "uv": ("UV-Prüfung", "UV-Kanäle", "UV-Bericht",
            "Benötigte UVs auch nach dem Zusammenfügen nutzbar"),
     "material": ("Materialgestaltung", "Oberflächen", "Materialbelegung",
-                 "Farbzonen, Texturen, Farbräume und Materialslots geprüft"),
+                 "Farbzonen, Texturen, Farbräume und Materialslots geprüft. Flache Farbansicht mit dem Blatt "
+                 "verglichen"),
     "rig": ("Animation", "Skelett, Gewichte und Clips", "Bewegungsprüfung",
-            "Extremposen, Kontakt und Schleifenübergang geprüft"),
+            "Extremposen, Kontakt und Schleifenübergang geprüft. Graubilder der Posen angesehen"),
     "vfx": ("Effekte", "Effektobjekte und Steuerung", "Schaltbare Effekte",
             "Anker, Zustände und Exportgrenzen geprüft"),
     "export": ("Exportprüfung", "Spielfassung als Kopie", "Geprüfter Export",
@@ -29,6 +33,8 @@ TASKS = {
                "GLB, Skelett, Höhe, Material und ggf. Cliplänge geprüft. Jolt Physics im Zielprojekt "
                "zur Laufzeit bestätigt, Bodentest und figurbezogene Kontakte dokumentiert"),
 }
+# Reihenfolge der Arbeit. Auf einer nicht abgenommenen Form wird nichts verfeinert.
+ORDER = ("referenz", "modell", "gesicht", "uv", "material", "rig")
 
 
 def template(character, profile=None):
@@ -53,8 +59,31 @@ def filled(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def validate(doc, before=None):
-    """Prüfe vor Arbeitsbeginn den Auftrag, vor Abnahme zusätzlich die Ergebnisse."""
+def evidenced(key, text, contract):
+    """Ein Nachweis ist eine vorhandene Datei im Vertragsordner oder ein Messwert in Worten."""
+    contract = contract.resolve()
+    folder = contract.parent
+    parts = [p.strip("\"'`()[]<>.,:") for p in re.split(r"[\s,;|]+", text)]
+    for name in [text.strip(), *parts]:
+        try:
+            path = (folder / name.replace("\\", "/")).resolve()
+            if name and folder in path.parents and path != contract and path.is_file() and path.stat().st_size:
+                return
+        except (OSError, ValueError):
+            continue
+    missing = [p for p in parts if re.search(r"\w\.(png|jpe?g|webp|mp4|json|txt|md|log|csv|glb|blend)$", p, re.I)]
+    require(not missing, f"{key}: Nachweisdatei fehlt oder ist leer: " + ", ".join(missing)
+            + ". Pfad relativ zum Vertragsordner angeben")
+    require(len(text.strip()) >= 15 and re.search(r"\d", text),
+            f"{key}: Prüfnachweis zu ungenau. Vorhandene Datei im Vertragsordner nennen, zum Beispiel "
+            "r01/solid.png, oder den Messwert mit Zahl in mindestens 15 Zeichen beschreiben")
+
+
+def validate(doc, before=None, path=None, measure=False):
+    """Prüfe vor Arbeitsbeginn den Auftrag, vor Abnahme zusätzlich die Ergebnisse.
+
+    measure gilt für Werkzeuge, die nur lesen. Sie dürfen auch Abgenommenes nachmessen.
+    """
     require(isinstance(doc, dict) and type(doc.get("version")) is int
             and doc["version"] in (1, 2), "Unbekannter Vertrag")
     if doc["version"] == 2:
@@ -98,12 +127,15 @@ def validate(doc, before=None):
         fields = ("agent", "scope", "deliverable", "acceptance")
         require(all(filled(task.get(k)) for k in fields), f"{key}: Auftrag unvollständig")
         if before:
-            require(task.get("state") in ("open", "rework"), f"{key}: nicht zur Arbeit geöffnet")
+            require(task.get("state") in ("open", "rework") + ("accepted",)*measure,
+                    f"{key}: nicht zur Arbeit geöffnet")
             continue
         state = task.get("state")
         require(state in ("accepted", "outside", "blocked"), f"{key}: Abnahme fehlt")
         require(all(filled(task.get(k)) for k in ("reviewer", "finding", "improvement", "evidence")),
                 f"{key}: Analyse, Verbesserung oder Prüfnachweis fehlt")
+        if state == "accepted" and "pipeline_v2" in doc and path:
+            evidenced(key, task["evidence"], path)
         if state == "outside":
             require(key not in ("referenz", "modell", "gesicht", "material"),
                     f"{key}: Grundprüfung ist erforderlich")
@@ -165,7 +197,7 @@ def check(path, source, seal=False):
     record = path.with_suffix(path.suffix + ".ready")
     require(source.resolve() not in (path.resolve(), record.resolve()), "Separate Quelle angeben")
     doc = read(path)
-    validate(doc)
+    validate(doc, path=path)
     if doc["version"] == 2:
         for key, sha in doc["clothing"]["patterns"].items():
             output = path.parent / key
@@ -236,9 +268,20 @@ def main():
         with path.open("x", encoding="utf-8") as file:
             json.dump(template(args.character, args.profile), file, indent=2, ensure_ascii=False)
         print(path)
+        if not args.profile:
+            print("Hinweis: Vertrag ohne Prüfprofil angelegt. Konturmessung, Werkzeugrunde, Godot-Nachweis und "
+                  "die Prüfung der Nachweisdateien fehlen darin.\nFür eine neue Figur unter neuem Dateinamen: "
+                  f'python tools/contract.py init NEU.json "{args.character}" --profile organic '
+                  "(rigid für starre, mechanical für bewegliche Technik)", file=sys.stderr)
     elif args.action == "before":
-        validate(read(path), before=args.task)
+        doc = read(path)
+        validate(doc, before=args.task)
         print("Auftrag geprüft:", args.task)
+        earlier = ORDER[:ORDER.index(args.task)] if args.task in ORDER and "pipeline_v2" in doc else ()
+        still_open = [key for key in earlier if doc["tasks"][key].get("state") not in ("accepted", "outside")]
+        if still_open:
+            print("Hinweis: Noch nicht abgenommen: " + ", ".join(still_open)
+                  + ". Erst Form, dann UV, Material, Rig und Animation.", file=sys.stderr)
     else:
         check(path, args.source, seal=args.action == "seal")
         print("Stand gebunden." if args.action == "seal" else "Abschlussrender für diese Quelle freigegeben.")

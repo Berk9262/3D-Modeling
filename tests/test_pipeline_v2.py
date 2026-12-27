@@ -89,7 +89,7 @@ class V2Tests(unittest.TestCase):
         for p in v2.PROFILES:
             plan = v2.plan(p)
             self.assertTrue(plan["stages"])
-            self.assertNotIn("pixal3d", [x["id"] for x in plan["candidates"]])
+            self.assertNotIn("skintokens", [x["id"] for x in plan["candidates"]])
         self.assertNotIn("decimod", [x["id"] for x in v2.plan("mechanical")["candidates"]])
 
     def test_export_profiles(self):
@@ -135,7 +135,7 @@ class V2Tests(unittest.TestCase):
             d.update(inputs="test", protected="shape")
             d["clothing"].update(mode="outside",reason="metal")
             for t in d["tasks"].values():
-                t.update(state="accepted",reviewer="other",finding="test",improvement="none",evidence="test")
+                t.update(state="accepted",reviewer="other",finding="test",improvement="none",evidence="Achsabstand 0,2 mm")
             p.write_text(json.dumps(d))
             with self.assertRaisesRegex(ValueError,"Nachweise"):
                 contract.check(p,source,seal=True)

@@ -24,8 +24,42 @@ Pose, Kameraskala und orthografische Projektion. Daten nicht nachträglich je Ac
 skalieren. Höhe und vergleichbare Landmarken messen; Breite Front ist nicht
 Tiefe Profil. Details, verdeckte Punkte, Materialzonen und Seitenzuordnung
 separat dokumentieren. Unmessbare Punkte markieren, fehlende Nachweise nicht als
-bestanden werten. Der Prüfer arbeitet mit angegebenen Messwerten, nicht automatisch
+bestanden werten. `v2 pixel` arbeitet mit angegebenen Messwerten, nicht automatisch
 mit Bildern. Die 5-%-Regel gilt für alle eingetragenen vergleichbaren Maße einzeln.
+
+### Blatt vor dem Modellieren prüfen
+```sh
+python tools/workflow.py v2 sheet blatt.png ansichten.json --propose
+python tools/workflow.py v2 sheet blatt.png ansichten.json --report blatt.json --masks masken.png
+```
+Benötigt NumPy und Pillow, kein Blender und kein Modell. Das Blatt ist eine PNG-Datei
+ohne Transparenz. `--propose` sucht sechs Figuren im Raster drei mal zwei und schreibt
+die Maskenkonfiguration. Die Reihenfolge ist die aus [Sheet 01](../prompts/sheets/01-ansichten.md),
+eine andere zeilenweise angeben: `--order front,back,left,right,three_quarter_front,three_quarter_back`.
+Ob die Namen zu den Bildern passen, erkennt das Werkzeug nicht. Kästen und Reihenfolge ansehen.
+
+Der zweite Aufruf meldet je Ansicht Maskenanteil, Höhe, Breite und Berührung des
+Feldrands. Front und Rücken sowie linkes und rechtes Profil müssen gespiegelt denselben
+Umriss haben. Decken sie sich nur zu einem Anteil IoU, trifft kein Modell beide zugleich
+besser als (1+IoU)/2 (`upper_bound`). Ein Widerspruch ist eine Deckung unter 87 %, eine
+zusammenhängende Fläche über 1,5 %, die nur eine Zeichnung zeigt, oder mehr als 5 %
+Unterschied in Höhe oder Breite. `same_size_iou` und `moved_iou` zeigen, ob gleiche Größe
+oder eine andere Bodenlinie die beiden Zeichnungen zusammenbringt. Hängt zum Beispiel die
+Schwanzspitze hinten unter die Füße, war meist die Kamera nicht waagerecht.
+
+Widersprüche stehen mit einem Vorschlag unter `sheet_conflicts`, der Aufruf endet dann mit
+Fehlercode 1. Blatt neu zeichnen oder mit der Person entscheiden, welche Zeichnung gilt, und
+das in der Maskenkonfiguration eintragen, zum Beispiel `"valid": ["front", "left"]`. Höchstens
+eine Ansicht je Paar. Der Widerspruch gilt dann als entschieden (`decided`). Nicht am Modell
+ausgleichen.
+
+`masken.png` immer ansehen, die Figur muss vollständig weiß sein. Das Verfahren
+`background` erkennt alles, was sich vom Hintergrund am Feldrand unterscheidet, auch bei
+leichtem Verlauf, und entfernt weiche Bodenschatten. Grenzen: Körperteile in der Farbe des
+Hintergrunds gehen verloren. Graue Füße ohne dunkle Kontur verschwimmen mit einem gleich
+hellen Schatten, ebenso stark weichgezeichnete Blätter. Sehr dunkle Schatten bleiben stehen, direkt unter den Füßen kann ein
+Rand von wenigen Pixeln bleiben. Dann den Hintergrund ändern oder `masken.png` von Hand
+verbessern und mit denselben Kästen und `"segmentation": {"method": "binary"}` verwenden.
 
 ```sh
 python tools/workflow.py v2 pixel examples/v2-pixel.json --report .local/pixel.json
@@ -63,6 +97,47 @@ Die [Quellenliste](pipeline-v2-tools.json) hält Revisionen, Lizenzen und Hardwa
 Nur die für das Profil und die Eingaben passenden Werkzeuge starten. Die technische
 Dream-Loop-Runde liefert die sechs Konturen und das Maßblatt für den Pixel-Checker.
 Unabhängige Prüfung und gegebenenfalls zusätzliche Landmarken bleiben erforderlich.
+
+So vergleicht die Runde das Modell mit dem Blatt:
+
+- **Ein Maßstab und eine Bodenlinie für alle Ansichten.** Beide richten sich nach dem
+  Körper, nicht nach der höchsten oder tiefsten Spitze. Ein zu langes Horn verkleinert so
+  nicht die ganze Figur, eine Kralle unter den Füßen hebt sie nicht an. Die falsche Höhe steht
+  einzeln als `height_error`, ab 5 % ist sie ein Befund. `below_ground_percent` nennt, wie weit
+  das Modell unter die Bodenlinie reicht, ab 2 % der Höhe ein Befund. Endet es darüber, ist das
+  bis 5 % nur ein Hinweis, weil eine Kamera von oben denselben Eindruck macht. Je Ansicht wird
+  nur waagerecht verschoben (`shift_px`), nie einzeln oder je Achse skaliert.
+- **Örtliche Fehler.** `missing` und `extra` nennen je Ansicht die größte zusammenhängende
+  Fläche, die fehlt oder übersteht, mit Anteil, Kasten in Blattpixeln und Lage im Bild. Ab
+  1,5 % der Figurenfläche ist das ein Befund, auch bei guter Deckung. In Versuchen mit
+  Kunstfiguren lagen eine fehlende Hand bei 1,5 %, ein Ohr oder Horn bei 2 %, ein Kopf bei
+  8 bis 11 %, kleine Formabweichungen meist unter 1,2 %. Schmale Säume an der Kontur bis 2 %
+  der Figurenhöhe zählen nicht. Kleinere Fehler findet nur die Sichtprüfung.
+- **`overlay.png`** neben `silhouette.json` zeigt Zeichnung und Modell übereinander:
+  Rot fehlt am Modell, Blau steht über. Zuerst ansehen, dann `next_step` lesen.
+- **Blattfehler sind keine Modellfehler.** Sie stehen unter `sheet_conflicts` und lösen keine
+  Nacharbeit aus. Die Umrisse eines Modells von vorn und hinten sind immer genau gespiegelt,
+  ebenso die Profile. Widersprechen sich zwei Zeichnungen, muss das Modell deshalb nur eine
+  treffen, diese aber mit den vollen Grenzwerten. Es entscheidet die Ansicht aus `valid`, sonst
+  die besser passende. `judged_by` nennt sie.
+- **Falsch große Zeichnung.** Weicht die gezeichnete Höhe einer Ansicht vom mittleren Wert ab,
+  misst das Werkzeug zusätzlich gegen deren eigene Größe und Bodenlinie (`corrected`). Passt der
+  Umriss dann, liegt der Fehler am Blatt. Passt er auch dann nicht, bleibt es ein Befund am
+  Modell. Die Hauptmessung bleibt unskaliert.
+- **Grenzen.** Ohne `valid` besteht auch ein Modell, das nur die falsche von zwei
+  widersprüchlichen Zeichnungen trifft. Darum vor dem Modellieren entscheiden. Sind beide
+  Ansichten eines Paars schräg von oben gezeichnet, stimmt ihre Form selbst nicht und auch ein
+  richtiges Modell fällt durch. Dann hilft nur ein neues Blatt.
+- **Dreiviertelansichten** sind Hinweise (`advisory`), weil Winkel und Perspektive einer
+  Zeichnung nicht sicher bekannt sind. Mit `"three_quarter": "strict"` in der
+  [Maskenkonfiguration](../examples/v2-silhouette.json) zählen sie voll.
+- **Vorrunde.** Verluste bis 0,005 IoU gelten als Messrauschen. Ältere Messungen bleiben
+  lesbar, ihre Werte aber für einen Vergleich neu messen.
+
+`independent_review_required` heißt nur, dass die Umrisse passen. Render bleibt gesperrt,
+bis eine unabhängige Prüfung vorliegt. Der Vertrag verlangt weiter ein `pixel.json` mit
+höchstens 5 % Abweichung, auch wenn `valid` gesetzt ist. Ein widersprüchliches Blatt also
+vorher berichtigen.
 
 ## 5. Export und Abnahme
 ```sh

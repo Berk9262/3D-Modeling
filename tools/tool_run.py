@@ -8,9 +8,9 @@ import contract
 from contract import require, read, digest
 import local_tools as local
 
-ORDER = ("pixal3d", "geomeshy", "blender-lab-mcp", "dream-loop", "decimod", "mat-baker",
+ORDER = ("geomeshy", "blender-lab-mcp", "dream-loop", "decimod", "mat-baker",
          "skintokens", "assetfurnace", "assetfurnace-forensics", "meshvet")
-KEYS = {"expression", "raw", "blend", "glb", "target", "silhouette_config", "views", "skin_input"}
+KEYS = {"expression", "raw", "blend", "glb", "target", "silhouette_config", "skin_input"}
 
 
 def register(p):
@@ -78,9 +78,6 @@ def run(args):
                 "Output directory inside an input")
         args.out.mkdir(parents=True, exist_ok=False)
     hashes = {k:digest(p) for k,p in inputs.items() if p.is_file()}
-    if "views" in inputs and args.gpu:
-        views = inputs["views"].resolve(strict=True)
-        hashes["views"] = {p.relative_to(views).as_posix():digest(p) for p in local.validate_views(views)}
     rows = {}
     catalog = pipeline_v2.catalog()
     for tool in ORDER:
@@ -98,7 +95,7 @@ def run(args):
             rows[tool] = dict(state="skipped", reason="not configured")
         else:
             try:
-                contract.validate(doc, before=cfg["stage"])
+                contract.validate(doc, before=cfg["stage"], measure=tool in local.READ_ONLY)
                 if args.execute:
                     folder = args.out/tool
                     folder.mkdir()
@@ -110,7 +107,7 @@ def run(args):
             except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
                 rows[tool] = dict(state="failed", reason=str(exc))
         rows[tool]["revision"] = cfg["revision"]
-    intact = all(digest(inputs[k]) == value for k,value in hashes.items() if k != "views")
+    intact = all(digest(inputs[k]) == value for k,value in hashes.items())
     successful = {"executed", "diagnostic", "measured"}
     count = sum(r["state"] in successful for r in rows.values())
     result = dict(version=1, profile=profile, mode="execute" if args.execute else "plan",
@@ -139,13 +136,14 @@ def verify_summary(path, source, glb, profile, entry):
     summary_path = inside(path.parent, entry["report"])
     data = read(summary_path)
     require(data["mode"] == "execute" and data["execution_ok"] is True and data["source_unchanged"] is True
-            and data["profile"] == profile and set(data["tools"]) == set(ORDER),
+            and data["profile"] == profile and set(data["tools"]) >= set(ORDER),
             "Final tool round incomplete or failed")
     for key, file in (("glb", glb), ("blend", source), ("target", inside(path.parent, entry["target"])),
                       ("silhouette_config", inside(path.parent, entry["silhouette_config"]))):
         require(data["inputs"][key] == digest(file), "Tool run input changed: " + key)
     catalog = pipeline_v2.catalog()
-    for tool, row in data["tools"].items():
+    for tool in ORDER:  # Older rounds may list tools that are no longer part of the catalog.
+        row = data["tools"][tool]
         cfg = catalog[local.project(tool)]
         require(row["revision"] == cfg["revision"], "Tool revision changed: " + tool)
         state = row["state"]
@@ -184,10 +182,7 @@ def verify_summary(path, source, glb, profile, entry):
             if log["unsupported_blender"]:
                 require(state == "diagnostic", "Unqualified Blender version")
             key = local.INPUTS.get(tool, "glb")
-            if key == "views":
-                require(log["views"] == data["inputs"]["views"], "Different input views")
-            else:
-                require(data["inputs"][key] in log["input_sha256"].values(), "Wrong tool input")
+            require(data["inputs"][key] in log["input_sha256"].values(), "Wrong tool input")
             if tool == "mat-baker":
                 require(files["candidate/receipt.json"] == log["manifest_sha256"], "Bake manifest mismatch")
                 bake = read(folder/"candidate/receipt.json")

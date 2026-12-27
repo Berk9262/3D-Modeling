@@ -1,7 +1,11 @@
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -12,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 import contract
 import dream_loop
 import gpu_bridge
+import install_pipeline_v2
 import local_tools
 import pipeline_v2 as v2
 import tool_run
@@ -76,12 +81,9 @@ class LoopTests(unittest.TestCase):
 
     def test_hub_cannot_fetch_remote_code(self):
         torch = SimpleNamespace(hub=SimpleNamespace(load=lambda *args, **opts:(args,opts)))
-        gpu_bridge.restrict_hub(torch, Path("bundle"))
-        args, opts = torch.hub.load("valeoai/NAF", "naf", trust_repo=True)
-        self.assertEqual(args[0], str(Path("bundle/naf")))
-        self.assertEqual(opts, {"source":"local"})
+        gpu_bridge.restrict_hub(torch)
         with self.assertRaises(ValueError):
-            torch.hub.load("other", "naf")
+            torch.hub.load("other", "model", trust_repo=True)
         with self.assertRaises(ValueError):
             torch.hub.download_url_to_file("https://example.invalid")
 
@@ -107,10 +109,10 @@ class RoutingTests(unittest.TestCase):
     def test_plan_never_executes(self):
         with patch("subprocess.run", side_effect=AssertionError):
             report = tool_run.run(self.args)
-        self.assertEqual(len(report["tools"]),10)
+        self.assertEqual(len(report["tools"]),9)
         self.assertEqual(report["completed"],0)
         self.assertFalse(self.args.out.exists())
-        for tool in ("decimod","geomeshy","pixal3d","skintokens"):
+        for tool in ("decimod","geomeshy","skintokens"):
             self.assertEqual(report["tools"][tool]["state"],"inapplicable")
         for tool in ("meshvet","mat-baker","assetfurnace","assetfurnace-forensics"):
             self.assertEqual(report["tools"][tool]["state"],"planned")
@@ -130,23 +132,49 @@ class RoutingTests(unittest.TestCase):
         write(self.contract,self.doc)
         self.assertEqual(tool_run.run(self.args)["tools"]["mat-baker"]["state"],"failed")
 
+    def test_final_round_measures_accepted_work(self):
+        """Form is accepted before UV starts, so the last round always meets accepted tasks."""
+        for task in ("referenz","modell","gesicht","uv","material","rig","export"):
+            self.doc["tasks"][task]["state"] = "accepted"
+        write(self.contract,self.doc)
+        for key in ("blend","target","silhouette_config","skin_input"):
+            write(self.root/key,{})
+        write(self.inputs,dict(glb="model.glb",blend="blend",target="target",
+                               silhouette_config="silhouette_config",skin_input="skin_input"))
+        report = tool_run.run(self.args)
+        for tool in ("blender-lab-mcp","dream-loop","mat-baker","assetfurnace","assetfurnace-forensics","meshvet"):
+            self.assertEqual(report["tools"][tool]["state"],"planned",tool)
+        self.assertTrue(report["execution_ok"])
+        # New weights would change accepted work.
+        self.args.gpu = True
+        self.assertEqual(tool_run.run(self.args)["tools"]["skintokens"]["state"],"failed")
+        self.args.gpu = False
+        self.doc["changes"] = [dict(task="gesicht",proposal="x",impact="y",alternative="z")]
+        write(self.contract,self.doc)
+        self.assertEqual(tool_run.run(self.args)["tools"]["dream-loop"]["state"],"failed")
+
+    def test_adapter_measures_accepted_work_but_makes_no_candidate(self):
+        for task in self.doc["tasks"].values():
+            task["state"] = "accepted"
+        write(self.contract,self.doc)
+        for tool,message in (("meshvet","checkout reached"),("skintokens","nicht zur Arbeit")):
+            opts = SimpleNamespace(isolated=True,contract=self.contract,report=self.root/"log.json",
+                                   checkout=self.root,profile="organic",tool=tool)
+            with self.subTest(tool=tool), patch("local_tools.verify_checkout",side_effect=ValueError("checkout reached")), \
+                    self.assertRaisesRegex(ValueError,message):
+                local_tools.execute_adapter(opts,v2.catalog()[tool])
+
     def test_no_decimation_of_skinned_or_animated_models(self):
         for key in ("animations","skins"):
             synthetic_glb(self.glb,**{key:[{}]})
             with self.assertRaisesRegex(ValueError,"static"):
                 local_tools.validate_source("decimod",self.glb)
 
-    def test_geo_option_and_bad_view_rejected(self):
+    def test_geo_option_rejected(self):
         script = self.root/"model.rhai"
         script.write_text("--png")
         with self.assertRaises(ValueError):
             local_tools.adapter_command("geomeshy","geo",script)
-        folder = self.root/"views"
-        image = self.root/"outside.png"
-        image.write_bytes(b"fixture")
-        write(folder/"transforms.json",dict(frames=[{"file_path":"../outside.png"}]*2))
-        with self.assertRaisesRegex(ValueError,"calibrated image"):
-            local_tools.validate_views(folder)
 
     def test_meshvet_error_output_is_retained(self):
         def fake(cmd,**opts):
@@ -184,6 +212,9 @@ class RoutingTests(unittest.TestCase):
                               tools=rows,inputs=inputs))
         record()
         self.assertEqual(tool_run.verify_summary(*args),contract.digest(report))
+        rows["retired-tool"] = dict(state="inapplicable",revision="old")
+        record()
+        self.assertEqual(tool_run.verify_summary(*args),contract.digest(report))
         write(evidence, {})
         with self.assertRaisesRegex(ValueError,"artifact"):
             tool_run.verify_summary(*args)
@@ -201,7 +232,7 @@ class RoutingTests(unittest.TestCase):
         doc = self.doc
         for task in doc["tasks"].values():
             task.update(state="accepted",reviewer="reviewer",finding="test",
-                        improvement="test",evidence="test")
+                        improvement="test",evidence="r01/godot.json")
         source = write(self.root/"source.blend", {"fixture":True})
         target = write(self.root/"target", {"fixture":"target"})
         config = write(self.root/"panels", {"fixture":"boxes"})
@@ -262,6 +293,38 @@ class RoutingTests(unittest.TestCase):
         with patch("local_tools.verify_checkout"), patch("subprocess.run",side_effect=AssertionError):
             with self.assertRaisesRegex(ValueError,"SHA256"):
                 local_tools.execute_adapter(opts,v2.catalog()["meshvet"])
+
+
+@unittest.skipUnless(shutil.which("git"), "Git required")
+class InstallTests(unittest.TestCase):
+    def test_checkout_keeps_pinned_line_endings(self):
+        """Git for Windows converts text files. The pinned file hashes need the original bytes."""
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work).resolve()
+            (root/".gitconfig").write_text("[user]\nname = test\nemail = test@example.invalid\n"
+                                           "[core]\nautocrlf = true\n[init]\ndefaultBranch = main\n", encoding="utf-8")
+            origin = root/"origin.git"
+            source = b"first\nsecond\n"
+            with patch.dict(os.environ, HOME=str(root), USERPROFILE=str(root), GIT_CONFIG_NOSYSTEM="1"):
+                def git(*args):
+                    return subprocess.run(["git", "-C", str(origin), *args], check=True, text=True,
+                                          capture_output=True).stdout.strip()
+                origin.mkdir()
+                git("init")
+                (origin/"module.py").write_bytes(source)
+                git("add", "module.py")
+                git("commit", "-m", "fixture")
+                cfg = dict(url=str(root/"origin"), revision=git("rev-parse", "HEAD"))
+                dest = root/"upstream"/"mat-baker"
+                install_pipeline_v2.fetch("mat-baker", dest, cfg)
+                self.assertEqual(hashlib.sha256((dest/"module.py").read_bytes()).hexdigest(),
+                                 hashlib.sha256(source).hexdigest())
+                install_pipeline_v2.fetch("mat-baker", dest, cfg)
+                old = root/"upstream"/"old"
+                git("clone", str(origin), str(old))
+                self.assertIn(b"\r\n", (old/"module.py").read_bytes())
+                with self.assertRaisesRegex(ValueError, "line endings"):
+                    install_pipeline_v2.fetch("mat-baker", old, cfg)
 
 
 if __name__ == "__main__":

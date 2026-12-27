@@ -1,0 +1,379 @@
+"""Gemalte Stein-, Kristall- und Hornmaterialien als Knoten, dazu das Backen in Texturen.
+
+Farben kommen als sRGB-Werte (0 bis 255) direkt aus dem Sheet. Jedes Material legt seine Kanäle unter festen Namen
+ab, damit backen() Farbe, Relief, Rauheit und Leuchten verlustfrei ausgeben kann.
+"""
+import bpy
+import numpy as np
+
+
+def _netz(name):
+    return name if isinstance(name, Netz) else Netz(name)
+
+
+def linear(rgb):
+    v = np.asarray(rgb, float)/255
+    v = np.where(v <= .04045, v/12.92, ((v+.055)/1.055)**2.4)
+    return (*v.tolist(), 1.0)
+
+
+class Netz:
+    """Kurze Schreibweise für Shaderknoten. Alle Rechenmethoden nehmen Zahlen oder Ausgänge."""
+
+    def __init__(self, name):
+        self.mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+        self.mat.use_nodes = True
+        self.t = self.mat.node_tree
+        self.t.nodes.clear()
+        self.ort = self.k("ShaderNodeNewGeometry").outputs["Position"]
+        self.normale = self.k("ShaderNodeNewGeometry").outputs["Normal"]
+
+    def k(self, art, ein=None, **eigen):
+        n = self.t.nodes.new(art)
+        for a, w in eigen.items():
+            setattr(n, a, w)
+        for a, w in (ein or {}).items():
+            self.ein(n.inputs[a], w)
+        return n
+
+    def ein(self, buchse, w):
+        if isinstance(w, bpy.types.NodeSocket):
+            self.t.links.new(w, buchse)
+        else:
+            buchse.default_value = w
+
+    def m(self, art, a, b=0.0, c=0.0, begrenzt=False):
+        return self.k("ShaderNodeMath", {0: a, 1: b, 2: c}, operation=art, use_clamp=begrenzt).outputs[0]
+
+    def mal(self, a, b): return self.m("MULTIPLY", a, b)
+    def plus(self, a, b): return self.m("ADD", a, b)
+
+    def stufe(self, w, von, bis, a=0.0, b=1.0):
+        return self.k("ShaderNodeMapRange", {"Value": w, "From Min": von, "From Max": bis, "To Min": a, "To Max": b},
+                      interpolation_type="SMOOTHSTEP").outputs[0]
+
+    def mische(self, f, a, b, art="MIX"):
+        n = self.k("ShaderNodeMix", data_type="RGBA", blend_type=art, clamp_factor=True)
+        self.ein(n.inputs[0], f)
+        self.ein(n.inputs[6], a)
+        self.ein(n.inputs[7], b)
+        return n.outputs[2]
+
+    def rauschen(self, mass, detail=3.0, ort=None, rauheit=.55):
+        return self.k("ShaderNodeTexNoise", {"Vector": ort or self.ort, "Scale": 1/mass, "Detail": detail,
+                                             "Roughness": rauheit}).outputs[0]
+
+    def vek(self, art, a, b=(0, 0, 0), skala=None):
+        n = self.k("ShaderNodeVectorMath", {0: a, 1: b}, operation=art)
+        if skala is not None:
+            self.ein(n.inputs["Scale"], skala)
+        return n.outputs["Value" if art in ("DOT_PRODUCT", "LENGTH") else "Vector"]
+
+    def verzerrt(self, mass, staerke, dehnung=(1, 1, 1)):
+        v = self.k("ShaderNodeTexNoise", {"Vector": self.ort, "Scale": 1/mass, "Detail": 2.0}).outputs["Color"]
+        p = self.vek("ADD", self.ort, self.vek("SCALE", self.vek("SUBTRACT", v, (.5, .5, .5)), skala=staerke))
+        return self.vek("MULTIPLY", p, dehnung)
+
+    def zellen(self, ort, mass):
+        """Zufallsfarbe je Zelle und Abstand zur nächsten Zellgrenze in Welteinheiten."""
+        a = self.k("ShaderNodeTexVoronoi", {"Vector": ort, "Scale": 1/mass}, feature="F1")
+        b = self.k("ShaderNodeTexVoronoi", {"Vector": ort, "Scale": 1/mass}, feature="DISTANCE_TO_EDGE")
+        return a.outputs["Color"], self.mal(b.outputs["Distance"], mass)
+
+    def merkmal(self, name):
+        return self.k("ShaderNodeAttribute", attribute_name=name, attribute_type="GEOMETRY").outputs["Fac"]
+
+    def verdeckung(self, weite, proben=12, nur_eigen=False):
+        return self.k("ShaderNodeAmbientOcclusion", {"Distance": weite}, samples=proben, only_local=nur_eigen).outputs["AO"]
+
+    def kippen(self, zellfarbe, staerke):
+        """Neigt die Normale je Zelle zufällig. Das wirkt wie grob behauene Flächen."""
+        zufall = self.vek("SCALE", self.vek("SUBTRACT", zellfarbe, (.5, .5, .5)), skala=staerke*2)
+        return self.vek("NORMALIZE", self.vek("ADD", self.normale, zufall))
+
+    def relief(self, hoehe, tiefe, normale=None):
+        n = self.k("ShaderNodeBump", {"Strength": 1.0, "Distance": tiefe, "Height": hoehe})
+        if normale is not None:
+            self.ein(n.inputs["Normal"], normale)
+        return n.outputs[0]
+
+    def fertig(self, farbe, rauheit, normale, leuchten=(0, 0, 0, 1), verdeckung=1.0):
+        if getattr(self, "roh", False):
+            return farbe, rauheit, normale, verdeckung
+        aus = {"farbe": farbe, "leuchten": leuchten}
+        orm = self.k("ShaderNodeCombineColor", {0: verdeckung, 1: rauheit, 2: 0.0}).outputs[0]
+        aus["orm"] = orm
+        for name, w in aus.items():
+            r = self.k("ShaderNodeMix", data_type="RGBA")
+            r.name = "AUS_"+name
+            self.ein(r.inputs[0], 0.0)
+            self.ein(r.inputs[6], w)
+        p = self.k("ShaderNodeBsdfPrincipled", {"Base Color": farbe, "Roughness": rauheit, "Normal": normale,
+                                                "Emission Color": leuchten, "Emission Strength": 1.0})
+        p.name = "BSDF"
+        o = self.k("ShaderNodeOutputMaterial")
+        o.name = "ZIEL"
+        self.t.links.new(p.outputs[0], o.inputs[0])
+        return self.mat
+
+
+def stein(name, mitte, dunkel, hell, saum, rost, tiefe, ader, zelle=26, kippung=.22, ader_breite=.55, platten=False,
+          verdeckung_weite=16, spruenge=1.0, rostanteil=1.0):
+    """Gemalter Stein: behauene Flächen, feine Adern, helle abgeriebene Kanten, Rostspuren, dunkle Fugen."""
+    n = _netz(name)
+    ort = n.verzerrt(34, 16)
+    farbe_z, abstand = n.zellen(ort, zelle)
+    farbe_k, abstand_k = n.zellen(n.verzerrt(12, 7), zelle*.42)
+    grau = n.k("ShaderNodeSeparateColor", {0: farbe_z}).outputs[0]
+    grau_k = n.k("ShaderNodeSeparateColor", {0: farbe_k}).outputs[1]
+    wolke = n.rauschen(38, 4)
+    fein = n.rauschen(3.2, 5)
+    c = n.mische(n.stufe(wolke, .34, .68), linear(dunkel), linear(mitte))
+    c = n.mische(n.mal(n.stufe(grau, .45, 1), .55), c, linear(hell))
+    c = n.mische(n.mal(n.stufe(grau_k, .55, 1), .28), c, linear(hell))
+    c = n.mische(1.0, c, n.k("ShaderNodeCombineColor", {i: n.stufe(fein, .2, .8, .86, 1.14) for i in range(3)}).outputs[0], "MULTIPLY")
+    if platten:
+        z = n.k("ShaderNodeTexWhiteNoise", {"W": n.merkmal("teil")}, noise_dimensions="1D").outputs["Value"]
+        heller = n.stufe(z, 0, 1, .84, 1.16)
+        c = n.mische(1.0, c, n.k("ShaderNodeCombineColor", {i: heller for i in range(3)}).outputs[0], "MULTIPLY")
+        c = n.mische(n.stufe(n.merkmal("laenge"), .05, .72, .72, 0), c, linear(tiefe))
+    luecke = n.stufe(n.rauschen(20, 2), .40, .56)
+    linie = n.mal(n.mal(n.stufe(abstand, ader_breite*.45, ader_breite*1.5, 1, 0), luecke), spruenge)
+    linie_k = n.mal(n.mal(n.stufe(abstand_k, ader_breite*.25, ader_breite*.9, 1, 0), n.stufe(n.rauschen(14, 2), .5, .62)), .55*spruenge)
+    c = n.mische(n.mal(n.m("MAXIMUM", linie, linie_k), .62), c, linear(ader))
+    ao = n.verdeckung(verdeckung_weite)
+    c = n.mische(n.stufe(ao, .15, .92, .92, 0), c, linear(tiefe))
+    if platten:
+        rand = n.merkmal("kante")
+        breite = n.stufe(rand, .80, .97)
+        c = n.mische(n.mal(n.mal(breite, n.stufe(n.rauschen(9, 3), .30, .60, .30, 1)), .72), c, linear(saum))
+        c = n.mische(n.mal(n.mal(breite, n.stufe(n.rauschen(6.5, 4), .57, .68)), .8*rostanteil), c, linear(rost))
+    else:
+        c = n.mische(n.mal(n.mal(linie, n.stufe(n.rauschen(11, 3), .54, .68)), .8*rostanteil), c, linear(rost))
+    licht = n.stufe(n.k("ShaderNodeSeparateXYZ", {0: n.normale}).outputs[2], -1, 1, .90, 1.10)
+    c = n.mische(1.0, c, n.k("ShaderNodeCombineColor", {i: licht for i in range(3)}).outputs[0], "MULTIPLY")
+    flaechig = n.kippen(farbe_z, kippung)
+    hoehe = n.plus(n.plus(n.mal(fein, .35), n.mal(n.rauschen(9, 3), .55)), n.m("MULTIPLY", n.m("MAXIMUM", linie, linie_k), -.8))
+    rau = n.stufe(fein, .2, .8, .70, .88)
+    return n.fertig(c, rau, n.relief(hoehe, .9, flaechig), verdeckung=ao)
+
+
+def kristall(name, dunkel, mitte, hell, kante, leuchtkraft=.12, zelle=34):
+    """Große Bruchflächen aus dem Netz, helle Kanten, nur wenige feine Risse."""
+    n = _netz(name)
+    farbe_z, _ = n.zellen(n.verzerrt(40, 9), zelle)
+    _, abstand = n.zellen(n.verzerrt(26, 14, (1, 1, .55)), zelle*.8)
+    grau = n.k("ShaderNodeSeparateColor", {0: farbe_z}).outputs[0]
+    seite = n.k("ShaderNodeTexWhiteNoise", {"Vector": n.vek("SNAP", n.normale, (.12, .12, .12))}, noise_dimensions="3D").outputs["Value"]
+    l = n.merkmal("laenge")
+    c = n.mische(n.stufe(n.plus(l, n.mal(grau, .25)), .05, .85), linear(dunkel), linear(mitte))
+    c = n.mische(n.mal(n.stufe(l, .45, 1.05), .7), c, linear(hell))
+    c = n.mische(n.mal(n.stufe(seite, .55, 1), .45), c, linear(hell))
+    c = n.mische(n.mal(n.stufe(seite, .45, 0), .45), c, linear(dunkel))
+    c = n.mische(n.mal(n.stufe(n.rauschen(9, 5), .48, .72), .22), c, linear(hell))
+    fase = n.k("ShaderNodeBevel", {"Radius": 1.1}, samples=8).outputs[0]
+    knick = n.stufe(n.vek("DOT_PRODUCT", fase, n.normale), .997, .97)
+    linie = n.mal(n.stufe(abstand, .10, .60, 1, 0), n.stufe(n.rauschen(16, 2), .50, .60))
+    c = n.mische(n.mal(n.m("MAXIMUM", n.mal(knick, .9), n.mal(linie, .45)), .85), c, linear(kante))
+    ao = n.verdeckung(14)
+    c = n.mische(n.stufe(ao, .2, .85, .75, 0), c, linear(dunkel))
+    return n.fertig(c, n.stufe(grau, 0, 1, .22, .36), n.relief(n.rauschen(12, 3), .5, n.kippen(farbe_z, .07)),
+                    n.vek("SCALE", c, skala=leuchtkraft), ao)
+
+
+def horn(name, dunkel, mitte, hell, tiefe, verdeckt=True):
+    n = _netz(name)
+    l = n.merkmal("laenge")
+    c = n.mische(n.stufe(l, .0, .45), linear(dunkel), linear(mitte))
+    c = n.mische(n.stufe(l, .5, 1.0, 0, .7), c, linear(hell))
+    c = n.mische(n.mal(n.stufe(n.rauschen(8, 5), .42, .7), .4), c, linear(dunkel))
+    c = n.mische(n.mal(n.stufe(n.merkmal("kante"), .55, .95), .6), c, linear(hell))
+    ao = n.verdeckung(10, nur_eigen=not verdeckt)
+    c = n.mische(n.stufe(ao, .15, .8, .75, 0), c, linear(tiefe))
+    return n.fertig(c, n.stufe(n.rauschen(6, 3), .3, .7, .42, .6), n.relief(n.rauschen(5, 4), .35), verdeckung=ao)
+
+
+def fleisch(name, dunkel, mitte, hell, mass=9):
+    """Maulinnenraum und Zunge. Ohne Verdeckung durch das geschlossene Maul, sonst würde alles schwarz."""
+    n = _netz(name)
+    c = n.mische(n.stufe(n.rauschen(mass*2.2, 4), .3, .7), linear(dunkel), linear(mitte))
+    c = n.mische(n.mal(n.stufe(n.rauschen(mass*.6, 4), .5, .75), .4), c, linear(hell))
+    return n.fertig(c, n.stufe(n.rauschen(mass, 3), .3, .7, .35, .55), n.relief(n.rauschen(mass*.7, 4), .8))
+
+
+def auge(name, mitte, blick, quer, hoch, iris, unten, licht, rand, weiss):
+    """Iris mit Schlitzpupille, gerechnet aus der Richtung vom Augenmittelpunkt. Gilt für beide Augen."""
+    n = _netz(name)
+    teile = n.k("ShaderNodeSeparateXYZ", {0: n.ort}).outputs
+    v = n.k("ShaderNodeCombineXYZ", {0: n.m("ABSOLUTE", teile[0]), 1: teile[1], 2: teile[2]}).outputs[0]
+    v = n.vek("NORMALIZE", n.vek("SUBTRACT", v, tuple(mitte)))
+    a, b, h = (n.vek("DOT_PRODUCT", v, tuple(r)) for r in (blick, quer, hoch))
+    winkel = n.m("ARCCOSINE", a)
+    strahlen = n.rauschen(.11, 3, n.k("ShaderNodeCombineXYZ", {0: n.m("ARCTAN2", h, b), 1: n.mal(winkel, .12), 2: 0.0}).outputs[0])
+    c = n.mische(n.stufe(h, .35, -.55), linear(iris), linear(unten))
+    c = n.mische(n.mal(n.stufe(strahlen, .4, .7), .55), c, linear(licht))
+    c = n.mische(n.stufe(winkel, .62, .86), c, linear(rand))
+    c = n.mische(n.stufe(winkel, .92, 1.02), c, linear(rand))
+    form = n.plus(n.m("POWER", n.m("ABSOLUTE", n.m("DIVIDE", b, .125)), 1.6), n.m("POWER", n.m("ABSOLUTE", n.m("DIVIDE", h, .52)), 1.6))
+    pupille = n.mal(n.stufe(form, 1.15, .85), n.stufe(a, 0, .1))
+    c = n.mische(pupille, c, linear((8, 14, 20)))
+    p = n.vek("LENGTH", n.vek("SUBTRACT", n.k("ShaderNodeCombineXYZ", {0: b, 1: h, 2: 0.0}).outputs[0], (.22, .26, 0)))
+    glanz = n.stufe(p, .10, .06)
+    c = n.mische(glanz, c, linear(weiss))
+    return n.fertig(c, .12, n.normale, n.vek("SCALE", n.mische(pupille, c, (0, 0, 0, 1)), skala=.35))
+
+
+def gemischt(name, merkmal, a, b):
+    """Zwei Materialien weich über ein Punktmerkmal (0 bis 1) verbinden, zum Beispiel Rücken und Bauch.
+
+    a und b sind Paare (Funktion, Argumente). Ein Wechsel je Fläche ergäbe eine gezackte Farbgrenze.
+    """
+    n = Netz(name)
+    n.roh = True
+    fa, ra, na, va = a[0](n, *a[1][0], **a[1][1])
+    fb, rb, nb, vb = b[0](n, *b[1][0], **b[1][1])
+    n.roh = False
+    f = n.stufe(n.plus(n.merkmal(merkmal), n.mal(n.plus(n.rauschen(7, 3), -.5), .5)), .42, .58)
+
+    def zahl(x, y):
+        return n.plus(n.mal(x, n.m("SUBTRACT", 1.0, f)), n.mal(y, f))
+    normale = n.vek("NORMALIZE", n.vek("ADD", n.vek("SCALE", na, skala=n.m("SUBTRACT", 1.0, f)), n.vek("SCALE", nb, skala=f)))
+    return n.fertig(n.mische(f, fa, fb), zahl(ra, rb), normale, verdeckung=zahl(va, vb))
+
+
+def bild(name, groesse, farbraum, grund=(0, 0, 0, 1)):
+    alt = bpy.data.images.get(name)
+    if alt:
+        bpy.data.images.remove(alt)
+    b = bpy.data.images.new(name, groesse, groesse, alpha=False, float_buffer=False)
+    b.colorspace_settings.name = farbraum
+    b.generated_color = grund
+    return b
+
+
+def rand_fuellen(b, rand=8):
+    """Zieht die Farben aller Inseln gemeinsam nach außen und füllt den Rest mit weichen Mittelwerten.
+
+    Blenders eigener Backrand kennt nur das gerade gebackene Objekt und überschreibt Nachbarinseln
+    der vorher gebackenen. Darum ohne Rand backen und den Rand hier einmal für das ganze Bild ziehen.
+    """
+    n, m = b.size
+    p = np.empty(n*m*4, np.float32)
+    b.pixels.foreach_get(p)
+    p = p.reshape(m, n, 4)
+    farbe, voll = p[..., :3].copy(), p[..., 3] > .5
+    for _ in range(rand):
+        summe, zahl = np.zeros_like(farbe), np.zeros(voll.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            v = np.roll(voll, (dy, dx), (0, 1))
+            summe += np.roll(farbe, (dy, dx), (0, 1))*v[..., None]
+            zahl += v
+        neu = ~voll & (zahl > 0)
+        farbe[neu] = summe[neu]/zahl[neu, None]
+        voll |= neu
+    # Rest über halbierte Stufen auffüllen, damit kleine Mipmap-Stufen kein Schwarz einziehen.
+    stufen = [(farbe*voll[..., None], voll.astype(np.float32))]
+    while min(stufen[-1][1].shape) > 1:
+        f, g = stufen[-1]
+        f, g = (x[:x.shape[0]//2*2, :x.shape[1]//2*2] for x in (f, g))
+        g2 = g[::2, ::2]+g[1::2, ::2]+g[::2, 1::2]+g[1::2, 1::2]
+        f2 = f[::2, ::2]+f[1::2, ::2]+f[::2, 1::2]+f[1::2, 1::2]
+        stufen.append((f2/np.maximum(g2, 1e-6)[..., None]*(g2 > 0)[..., None], (g2 > 0).astype(np.float32)))
+    grob = stufen[-1][0]
+    for f, g in reversed(stufen[:-1]):
+        gross = np.repeat(np.repeat(grob, 2, 0), 2, 1)
+        gross = np.pad(gross, ((0, f.shape[0]-gross.shape[0]), (0, f.shape[1]-gross.shape[1]), (0, 0)), "edge")
+        grob = np.where(g[..., None] > 0, f, gross)
+    p[..., :3], p[..., 3] = grob, 1
+    b.pixels.foreach_set(p.ravel())
+    b.update()
+
+
+def backen(objekte, name, groesse, ordner, proben=(("farbe", 8), ("orm", 4), ("normal", 4), ("leuchten", 1)), rand=8, fortschritt=print):
+    """Backt alle Kanäle der Objekte in gemeinsame Bilder und speichert sie als PNG."""
+    import time
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.device = "CPU"
+    s.cycles.use_denoising = False
+    s.render.bake.margin = 0
+    stoffe = {m for o in objekte for m in o.data.materials if m}
+    aus = {}
+    for kanal, anzahl in proben:
+        t = time.time()
+        b = bild(f"{name}_{kanal}", groesse, "sRGB" if kanal in ("farbe", "leuchten") else "Non-Color",
+                 (.5, .5, 1, 0) if kanal == "normal" else (0, 0, 0, 0))
+        merken = []
+        for m in stoffe:
+            nt = m.node_tree
+            z = nt.nodes.new("ShaderNodeTexImage")
+            z.image = b
+            nt.nodes.active = z
+            e = None
+            if kanal != "normal":
+                e = nt.nodes.new("ShaderNodeEmission")
+                nt.links.new(nt.nodes["AUS_"+kanal].outputs[2], e.inputs[0])
+                nt.links.new(e.outputs[0], nt.nodes["ZIEL"].inputs[0])
+            merken.append((nt, z, e))
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objekte:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objekte[0]
+        s.cycles.samples = anzahl
+        erste = True
+        for o in objekte:
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            s.render.bake.use_clear = erste
+            bpy.ops.object.bake(type="NORMAL" if kanal == "normal" else "EMIT", use_clear=erste, margin=0)
+            erste = False
+        for nt, z, e in merken:
+            nt.nodes.remove(z)
+            if e:
+                nt.nodes.remove(e)
+                nt.links.new(nt.nodes["BSDF"].outputs[0], nt.nodes["ZIEL"].inputs[0])
+        rand_fuellen(b, rand)
+        pfad = f"{ordner}/{name}_{kanal}.png"
+        b.filepath_raw = pfad
+        b.file_format = "PNG"
+        b.save()
+        aus[kanal] = pfad
+        fortschritt(f"{name} {kanal}: {time.time()-t:.1f} s")
+    return aus
+
+
+def fertigmaterial(name, bilder, leuchtkraft=1.0):
+    """Schlankes Material nur aus Texturen, so wie es GLB und Godot verstehen."""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    p = t.nodes.new("ShaderNodeBsdfPrincipled")
+    o = t.nodes.new("ShaderNodeOutputMaterial")
+    t.links.new(p.outputs[0], o.inputs[0])
+
+    def tex(kanal, farbraum):
+        n = t.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(bilder[kanal], check_existing=True)
+        n.image.colorspace_settings.name = farbraum
+        return n.outputs[0]
+    t.links.new(tex("farbe", "sRGB"), p.inputs["Base Color"])
+    tr = t.nodes.new("ShaderNodeSeparateColor")
+    t.links.new(tex("orm", "Non-Color"), tr.inputs[0])
+    t.links.new(tr.outputs[1], p.inputs["Roughness"])
+    t.links.new(tr.outputs[2], p.inputs["Metallic"])
+    gruppe = bpy.data.node_groups.get("glTF Material Output")
+    if not gruppe:  # daran erkennt der GLB-Export die Verdeckung
+        gruppe = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        gruppe.interface.new_socket("Occlusion", socket_type="NodeSocketFloat")
+    g = t.nodes.new("ShaderNodeGroup")
+    g.node_tree = gruppe
+    t.links.new(tr.outputs[0], g.inputs["Occlusion"])
+    nm = t.nodes.new("ShaderNodeNormalMap")
+    t.links.new(tex("normal", "Non-Color"), nm.inputs["Color"])
+    t.links.new(nm.outputs[0], p.inputs["Normal"])
+    if "leuchten" in bilder:
+        t.links.new(tex("leuchten", "sRGB"), p.inputs["Emission Color"])
+        p.inputs["Emission Strength"].default_value = leuchtkraft
+    return m

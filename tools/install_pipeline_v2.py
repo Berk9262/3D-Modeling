@@ -15,12 +15,21 @@ from contract import digest
 def fetch(tool, dest, cfg):
     if dest.exists():
         verify_checkout(tool, dest.resolve(), cfg)
+        if not (dest/".git").exists():  # Official archive, already hashed
+            return
+        files = subprocess.check_output(["git", "-C", str(dest), "ls-files", "--eol"], text=True,
+                                        encoding="utf-8", errors="replace", timeout=30)
+        if any(line.startswith("i/lf ") and " w/crlf " in line and "eol=crlf" not in line
+               for line in files.splitlines()):
+            raise ValueError(f"Converted line endings break the pinned hashes. Delete {dest} and fetch again")
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         src = Path(tmp)/"source"
         subprocess.run(["git", "init", str(src)], check=True)
-        cmd = ["git", "-C", str(src), "-c", "core.hooksPath=" + str(Path(tmp)/"disabled")]
+        # Git for Windows would write CRLF. The bridges compare hashes of the original bytes.
+        cmd = ["git", "-C", str(src), "-c", "core.hooksPath=" + str(Path(tmp)/"disabled"),
+               "-c", "core.autocrlf=false", "-c", "core.eol=lf"]
         subprocess.run([*cmd, "fetch", "--depth=1", "--no-tags", cfg["url"]+".git",
                         cfg["revision"]], check=True, timeout=600)
         subprocess.run([*cmd, "checkout", "--detach", "FETCH_HEAD"], check=True, timeout=120)

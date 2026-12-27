@@ -28,26 +28,17 @@ def local_skin(demo, transfer_rigging, src, out, weights):
                  output_paths=[out], model_ckpt=str(weights), hf_path=None)
 
 
-def restrict_hub(torch, bundle):
-    load = torch.hub.load
-
-    def offline(repo, model, **kwargs):
-        if (repo, model) != ("valeoai/NAF", "naf"):
-            raise ValueError("No external Torch Hub imports")
-        kwargs.pop("trust_repo", None)
-        return load(str(bundle/"naf"), model, source="local", **kwargs)
-
+def restrict_hub(torch):
     def deny(*args, **kwargs):
-        raise ValueError("Missing offline cache. Download disabled.")
+        raise ValueError("No Torch Hub imports or downloads")
 
-    torch.hub.load = offline
-    torch.hub.download_url_to_file = deny
+    torch.hub.load = torch.hub.download_url_to_file = deny
 
 
 def main():
     tool, *paths = sys.argv[1:]
     checkout, src, out, weights = map(Path, paths)
-    if tool not in ("skintokens", "pixal3d") or out.exists():
+    if tool != "skintokens" or out.exists():
         raise ValueError("Unexpected GPU operation or existing output")
     if os.environ.get("HF_HUB_OFFLINE") != "1":
         raise RuntimeError("Only isolated offline execution supported")
@@ -60,23 +51,15 @@ def main():
     import torch
     if not torch.cuda.is_available():
         raise RuntimeError("Local CUDA device required")
-    if tool == "skintokens":
-        version = tuple(map(int, (torch.version.cuda or "0.0").split(".")[:2]))
-        if (sys.version_info < (3, 11) or version < (12, 1)
-                or torch.cuda.get_device_properties(0).total_memory < 14 * 1024**3):
-            raise RuntimeError("SkinTokens needs Python 3.11+, CUDA 12.1+ and 14 GiB VRAM")
-    restrict_hub(torch, weights)
+    version = tuple(map(int, (torch.version.cuda or "0.0").split(".")[:2]))
+    if (sys.version_info < (3, 11) or version < (12, 1)
+            or torch.cuda.get_device_properties(0).total_memory < 14 * 1024**3):
+        raise RuntimeError("SkinTokens needs Python 3.11+, CUDA 12.1+ and 14 GiB VRAM")
+    restrict_hub(torch)
     sys.path.insert(0, str(checkout))
-    if tool == "skintokens":
-        import demo
-        from src.rig_package.parser.bpy import transfer_rigging
-        local_skin(demo, transfer_rigging, src, out, weights)
-    else:
-        import inference_mv
-        for config in inference_mv.IMAGE_COND_CONFIGS.values():
-            config["model_name"] = str(weights/"dinov3")
-        inference_mv.run_inference(views_dir=str(src), output_path=str(out),
-                                   model_path=str(weights), low_vram=True)
+    import demo
+    from src.rig_package.parser.bpy import transfer_rigging
+    local_skin(demo, transfer_rigging, src, out, weights)
 
 
 if __name__ == "__main__":

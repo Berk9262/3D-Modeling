@@ -5,8 +5,10 @@ Die Leitung koordiniert die Agenten, sammelt Belege und spricht mit der auftragg
 ## Einen Auftrag beginnen
 
 ```sh
-python tools/contract.py init .local/luma.json Luma
+python tools/contract.py init .local/luma.json Luma --profile organic
 ```
+
+`--profile` wählt die Prüfungen. `organic` steht für Lebewesen, `rigid` für starre Teile, `mechanical` für bewegliche Technik. Ohne Profil entsteht ein Vertrag ohne Konturmessung, Werkzeugrunde, Godot-Nachweis und Prüfung der Nachweisdateien. Der Befehl weist darauf hin. Bestehende Verträge ohne Profil bleiben gültig.
 
 Neue Verträge verwenden Version 2 und sehen [GarmentCode](kleidung.md) als Standard für Stoffkleidung vor. Der Schnitt-Export trägt die Prüfsumme in `clothing.patterns` ein. Halte in `clothing.mesh` nach dem letzten Export die Zuordnung zum Modell und die Ergebnisse der Nahtprüfung fest. Bei Arbeiten ohne Stoffänderung setze `clothing.mode` auf `outside`, lasse `patterns` leer und gib in `clothing.reason` den Grund an. Gespeicherte Verträge der Version 1 bleiben lesbar.
 
@@ -16,7 +18,7 @@ Lege für jede Figur eine eigene Datei an. Der Befehl überschreibt keine besteh
 python tools/contract.py before .local/luma.json modell
 ```
 
-Vor Beginn und nach einer neu erkannten größeren Abweichung den betreffenden Auftrag prüfen. Nur bei Erfolg arbeiten. Abhängige Schritte warten auf ihren geprüften Eingang. Unabhängige Arbeiten dürfen weiterlaufen. Jede Übergabe enthält Quelle und Stand, Befund, konkrete Korrektur oder Begründung für den unveränderten Stand sowie das Resultat des Wiederholungstests.
+Vor Beginn und nach einer neu erkannten größeren Abweichung den betreffenden Auftrag prüfen. Nur bei Erfolg arbeiten. Abhängige Schritte warten auf ihren geprüften Eingang. Unabhängige Arbeiten dürfen weiterlaufen. Sind frühere Schritte der festen Reihenfolge noch offen, nennt der Befehl sie bei Profilverträgen als Hinweis. Jede Übergabe enthält Quelle und Stand, Befund, konkrete Korrektur oder Begründung für den unveränderten Stand sowie das Resultat des Wiederholungstests.
 
 ## Kleine Korrektur oder Rückfrage?
 
@@ -45,14 +47,35 @@ Bei einer ausdrücklichen Antwort die Entscheidung als `approved` oder `rejected
 | `reviewer` | Prüfagent oder kenntlich gemachte Eigenprüfung |
 | `finding` | Tatsächlicher Befund am gelieferten Stand |
 | `improvement` | Gezielte Korrektur oder Begründung, warum keine nötig war |
-| `evidence` | Messwert, Testausgabe oder Pfad zum überprüften Nachweis |
+| `evidence` | Pfad zu einer vorhandenen, nicht leeren Datei im Vertragsordner oder ein Messwert mit Zahl in mindestens 15 Zeichen |
 | `state` | `open` für neue Arbeit, `rework` für Nacharbeit, `accepted` nach bestandener Wiederholungsprüfung |
+
+Bei Profilverträgen prüfen `seal` und `check`, ob der Beleg jeder abgenommenen Aufgabe existiert. Pfade gelten relativ zum Vertragsordner. Ein Beispiel lautet `r01/koerper.png, Kopfbreite 0,82 m, Blatt 0,81 m`. Das Werkzeug prüft nur die Datei. Ob sie die Abnahme stützt, beurteilt der Prüfagent.
 
 Bei mehreren Teilschritten die Belege im referenzierten Prüfbericht je Schritt festhalten. `outside` ist ausschließlich für nachweislich nicht beauftragte Zusatzleistungen zulässig. Referenz, Modell, Gesicht und Materialien bleiben Pflicht. Der Schlüssel für die Importaufgabe und die zugehörige Wissensphase lautet `godot`. Hinterlege für neue Figuren die [Berichte zu GLB-Import und Jolt Physics](godot-pruefung.md), die Godot-Version, die tatsächlich getestete Szene und den Kontaktversuch mit der Figur. Nur ein extern blockierter Godot-Test darf als `blocked` mit Grund und offenem Test protokolliert werden. Das ermöglicht die finale Blender-Ausgabe und lässt die Engine-Abnahme offen. Ein Fehler im Charakter ist stets Nacharbeit.
 
+## Nach jeder Baustufe hinsehen
+
+Die Reihenfolge steht fest. Erst die Form abnehmen (`modell`, `gesicht`), dann `uv`, dann `material`, dann `rig` und zuletzt die Animation. Setze keine Details auf eine Form, die noch nicht abgenommen ist. Ändert sich die Form danach, öffnen sich die folgenden Aufgaben wieder.
+
+Nach Grundkörper, Kopf, Anbauteilen, UV und Rig-Posen erstellt der Fachagent graue Solid-Bilder neben dem Blatt.
+
+```sh
+python tools/solid_views.py Luma.blend .local/r01/koerper.png --blender PFAD --sheet ansichten.png --config ansichten.json
+python tools/solid_views.py Luma.blend .local/r01/lauf.png --blender PFAD --action Lauf --frames 1,8,16
+python tools/silhouette_probe.py Luma.glb ansichten.png ansichten.json .local/r01/kontur.json --blender PFAD --overlay .local/r01/kontur.png
+```
+
+1. Sieh das Bild an. Vergleiche Umriss, Proportionen, Kopfform und Ansatzpunkte mit dem Blatt.
+2. Benenne die größte Abweichung und trage sie unter `finding` ein.
+3. Korrigiere sie und erstelle ein neues Bild unter neuem Namen. Beide Bilder dienen als Beleg.
+4. Gehe erst weiter, wenn keine große Abweichung bleibt.
+
+Solange hohe Teile wie Hörner oder Flügel fehlen, gib die spätere Gesamthöhe mit `--height` in Metern an. Sonst wirkt der Körper neben dem Blatt zu groß. `--mode farbe` zeigt die Grundfarben ohne Licht für den Materialabgleich, `--mode draht` das Netz. Magenta in der Farbansicht heißt, dass Material oder Grundfarbe fehlt. Lies auch die Hinweise in der Ausgabe. Steht am Blattfeld „kleiner gezeichnet“, weicht dort die Zeichnung ab, nicht das Modell. Alle Bilder bleiben lokal.
+
 ## Nur am Ende rendern
 
-Während der Arbeit dienen Messungen, Drahtgitter, Solid-Ansicht, Datenprüfungen und technische Rückimporte zur Kontrolle. Auch Hilfsskripte erzeugen keine Zwischenrender. Sichere die vollständige Figur mit gepackten Ressourcen. Binde den geprüften Vertrag einmal an diese Quelle.
+Erlaubt sind während der Arbeit Graubild, Drahtgitter, flache Farbansicht, Konturbild, Messungen und technische Rückimporte. Vor dem Vertragscheck verboten bleiben Bilder mit Licht und fertigen Materialien sowie Animationsrender. Das gilt auch für Hilfsskripte. Sichere die vollständige Figur mit gepackten Ressourcen. Binde den geprüften Vertrag einmal an diese Quelle.
 
 ```sh
 python tools/contract.py seal .local/luma.json Luma.blend

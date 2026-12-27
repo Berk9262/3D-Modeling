@@ -182,6 +182,8 @@ def register(parser):
         p.add_argument(name, type=Path)
     import tool_run
     tool_run.register(sub.add_parser("run", help="Local profile-aware tool round"))
+    import sheet_check
+    sheet_check.register(sub.add_parser("sheet", help="Ansichtenblatt vor dem Modellieren prüfen"))
     p = sub.add_parser("adapter")
     p.add_argument("tool", choices=tuple(local_tools.OUTPUTS) + local_tools.DIAGNOSTICS)
     p.add_argument("source", type=Path)
@@ -207,6 +209,9 @@ def run(args):
     if step == "run":
         import tool_run
         result = tool_run.run(args)
+    elif step == "sheet":
+        import sheet_check
+        result = sheet_check.run(args)
     elif step == "plan":
         result = plan(args.profile, args.gpu)
     elif step in ("pixel", "modules"):
