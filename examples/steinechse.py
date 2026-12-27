@@ -54,7 +54,7 @@ def teile(rumpf):
             q = P.auf_bogen(p, s, x)
             for seite in ((1, -1) if x > 0 else (1,)):
                 P.platte(schuppen, rumpf, q*[seite, 1, 1], (seite*.1, 1, -.25), breite, 29, 4.2,
-                         zufall=np.random.default_rng(100*nr+k))
+                         zufall=np.random.default_rng(100*nr+k), glatt=True)
     for b in BEINE.values():
         for dx in (-9, 0, 9):
             for seite in (1, -1):
@@ -211,12 +211,13 @@ def hauptlauf(argv):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
     o, beine, auge, rumpf = bauen()
+    durchdrungen = len(P.selbst_durchdrungen(o["schuppen"]))
     liste, uv = uvs(o, beine)
     stoffe(o, auge)
     bilder = None if a.ohne_backen else T.backen(liste, "steinechse", a.textur, str(a.out.resolve()))
     r, netz = rig(o, liste, beine, auge, rumpf, bilder)
     _, lauf = gang(r, netz)
-    werte = dict(uv=uv, gang=lauf, punkte=len(netz.data.vertices), dreiecke=sum(len(f.vertices)-2 for f in netz.data.polygons))
+    werte = dict(uv=uv, gang=lauf, platten_durchdrungen=durchdrungen, punkte=len(netz.data.vertices), dreiecke=sum(len(f.vertices)-2 for f in netz.data.polygons))
     (a.out/"messwerte.json").write_text(json.dumps(werte, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
     bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()/"figur.blend"))
     bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()/"figur.glb"), export_format="GLB", export_animations=True,

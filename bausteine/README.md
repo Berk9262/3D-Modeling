@@ -5,8 +5,8 @@ Fertige Python-Teile für Blender 5. Ein Agent baut damit eine Figur aus Messpun
 | Datei | Wofür |
 |---|---|
 | `form.py` | Körper, Kopf und Gliedmaßen als glatte Formen. Daraus entstehen geschlossene Netze aus Vierecken. |
-| `auge.py` | Augenhöhle, Ober- und Unterlid, Augäpfel. |
-| `platten.py` | Schuppen, Panzerplatten, Bauchbänder, Krallen, Zähne, Hörner und Kristalle auf einer Form. |
+| `auge.py` | Augenhöhle, Ober- und Unterlid, sauberer Lidrand als eigener Ring, Augäpfel. |
+| `platten.py` | Schuppen, Panzerplatten, gebogene Schalen, Bauchbänder, Krallen, Zähne, Hörner und Kristalle auf einer Form. |
 | `abwicklung.py` | Nähte nach Körperregion, wenig verzerrte UVs, gleiche Texeldichte, gemeinsames Packen. |
 | `stein.py` | Gemalter Stein, Kristall, Horn, Maul und Auge aus gemessenen Farben. Backt Farbe, Relief, Rauheit und Leuchten. |
 | `skelett.py` | Skelett aus Messpunkten, weiche Gewichte für Haut, starre Gewichte für Platten. |
@@ -38,6 +38,11 @@ Das Beispiel baut eine kleine Echse und speichert `figur.glb`, `figur.blend`, di
 - Im Maul darf kein Hals stehen. Schneide ihn über der Kieferunterkante weg und setze eine Rachenwand ein.
 - Farbgrenzen über ein weiches Punktmerkmal steuern (`stein.gemischt`), nicht über die Flächenauswahl. Sonst wird die Grenze zackig.
 - Platten starr an einen Hautpunkt binden (`starr_je_teil`). Weich gebundener Stein sieht aus wie Gummi.
+- Platten mit `glatt=True` setzen. Direkt aufgelegt knittern sie, wo Bein und Bauch zusammentreffen. `hoechstrest` lässt sie dort ganz weg.
+- Brauen und andere gebogene Wülste mit `schale` belegen. Eine gerade Platte steckt dort fest oder steht ab.
+- `selbst_durchdrungen` nennt Teile, die sich selbst schneiden. Ziel ist eine leere Liste.
+- Das Kopfnetz schneidet den Augapfel gezackt an. `lidringe` legt einen sauberen Rand darüber, die Lider des Kopfs dafür etwas weiter öffnen.
+- Eingemalte Fugen auf dunkler Haut mit kleiner `fugen_kraft` anlegen. Kräftige Linien sehen aus wie ein aufgemaltes Gitter.
 - Nach `form.netz` steht die Zahl umgeklappter Flächen in `obj["falten"]`. Ziel ist 0.
 - Beim Abrollen die Sohle mitgeben: `abgerollt(…, sohle(netz, ruestung, knochen))`. Lange Krallen tauchen sonst in den Boden.
 - Maulinneres und Zähne ohne Verdeckung backen. Bei geschlossenem Maul werden sie sonst schwarz.

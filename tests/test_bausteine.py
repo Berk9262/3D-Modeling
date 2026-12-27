@@ -34,6 +34,57 @@ class Rechnen(unittest.TestCase):
         self.assertLess(r.max(), 50+5)
         self.assertGreater(np.array(s.punkte)[r.argmax()][1], 0, "Die freie Kante steht höher als die Wurzel")
 
+    def test_glatte_auflage_knittert_nicht_am_knick(self):
+        import numpy as np
+        from bausteine import form as F
+        from bausteine import platten as P
+        # Ein Bein (Kugel) stößt an einen flachen Bauch, die Platte liegt über dem Knick.
+        knick = F.verbinden(F.ellipsoid((0, 0, -400), (900, 900, 400)), F.ellipsoid((30, 6, 0), (24, 24, 24)))
+        flach = F.ellipsoid((0, 0, -4e5), (9e5, 9e5, 4e5))
+
+        def umriss(form, **k):
+            s = P.Sammler()
+            P.platte(s, form, (0, 0, 0), (0, 1, 0), 40, 40, 3, streuung=0, **k)
+            p = np.array(s.punkte)[18:27]
+            return np.linalg.norm((np.roll(p, -1, 0)-p)[:, :2], axis=1)
+        soll = umriss(flach)
+
+        def knittern(**k):
+            return np.abs(umriss(knick, **k)/soll-1).max()
+        self.assertGreater(knittern(), .25)
+        self.assertLess(knittern(glatt=True), .5*knittern())
+        s = P.Sammler()
+        # Eine schmale Kuppe unter der Platte lässt sich nicht glätten. Dann entfällt die Platte.
+        kuppe = F.verbinden(F.ellipsoid((0, 0, -400), (900, 900, 400)), F.ellipsoid((8, 14, -4), (12, 12, 12)))
+        self.assertIsNone(P.platte(s, kuppe, (0, 0, 0), (0, 1, 0), 40, 40, 3, glatt=True, hoechstrest=.5))
+        self.assertEqual(len(s.punkte), 0)
+
+    def test_schale_bleibt_ueber_dem_wulst(self):
+        import numpy as np
+        from bausteine import form as F
+        from bausteine import platten as P
+        linie, radien = [(30, 0, 0), (42, 5, 9), (55, 16, 17), (66, 36, 20), (75, 60, 17)], [5, 8, 10, 10, 8]
+        s = P.Sammler()
+        P.schale(s, linie, radien, 5, 50, (-48, 74), (1, 5), zacke=6)
+        p = np.array(s.punkte)
+        oben = p[:30]
+        self.assertEqual(len(s.anker), 2)
+        self.assertGreater(F.kette(linie, radien)(*oben.T).min(), 0)
+        np.testing.assert_allclose(p[:len(p)//2]*[-1, 1, 1], p[len(p)//2:])
+
+    def test_lidring_ist_geschlossen_und_liegt_auf_dem_augapfel(self):
+        import numpy as np
+        from bausteine.auge import Auge
+        a = Auge((50, -20, 30), 15, (.85, -.53, .02))
+        p, reihen, anteil = a.lidringe(24)
+        self.assertEqual((len(p), len(anteil)), (24*reihen, reihen))
+        r = np.linalg.norm(p-a.mitte, axis=1).reshape(reihen, 24)
+        self.assertLess(r[0].max(), 15)
+        self.assertGreater(r[1:4].min(), 15)
+        innen = p[24:48]
+        schritt = np.linalg.norm(np.roll(innen, -1, 0)-innen, axis=1)
+        self.assertLess(schritt.max(), 2*schritt.min())
+
     def test_fussweg_ist_geschlossen_und_im_stand_gleichmaessig(self):
         from bausteine import bewegung as W
         a, b = W.fussweg(0, .6, .4, .1), W.fussweg(.999999, .6, .4, .1)
@@ -87,6 +138,15 @@ class Rechnen(unittest.TestCase):
 
 @unittest.skipUnless(BPY, "bpy fehlt")
 class Backrand(unittest.TestCase):
+    def test_selbstdurchdringung_wird_erkannt(self):
+        from bausteine import platten as P
+        s = P.Sammler()
+        gut = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        s.dazu(gut, [(0, 1, 2, 3)], gut, [0]*4, [0]*4, (0, 0, 0))
+        kreuz = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (.2, .2, -1), (.2, .2, 1), (.4, .2, 0)]
+        s.dazu([(x+5, y, z) for x, y, z in kreuz], [(0, 1, 2), (3, 4, 5)], [q[:2] for q in kreuz], [0]*6, [0]*6, (5, 0, 0))
+        self.assertEqual(P.selbst_durchdrungen(s.objekt("Pruefteile")), [1])
+
     def test_nachbarinsel_wird_nicht_ueberschrieben(self):
         import bpy
         import numpy as np
@@ -139,6 +199,9 @@ class Steinechse(unittest.TestCase):
         for v in o.data.vertices:
             self.assertTrue(1 <= len(v.groups) <= 4)
             self.assertAlmostEqual(sum(g.weight for g in v.groups), 1, places=4)
+
+    def test_platten_durchdringen_sich_nicht_selbst(self):
+        self.assertEqual(self.werte["platten_durchdrungen"], 0)
 
     def test_haut_ohne_umgeklappte_flaechen(self):
         import bpy

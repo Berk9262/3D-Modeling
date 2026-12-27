@@ -39,6 +39,48 @@ class Auge:
         kopf = F.abziehen(kopf, F.gespiegelt(hoehle), weich=r*.47)
         return F.verbinden(kopf, F.gespiegelt(F.verbinden(o, u)), weich=r*.40)
 
+    def lidringe(self, anzahl=24, breite=.42, dicke=.17, weite=.86):
+        """Lidrand als eigener sauberer Ring, denn das Kopfnetz allein schneidet den Augapfel gezackt an.
+
+        Gibt Punkte (Reihen mal anzahl), Reihenzahl und die Anteile von innen (0) nach außen (1) für die Seite mit
+        positivem X zurück. Die Lidflächen des Kopfs dafür etwas weiter öffnen, der Ring deckt ihren Rand ab.
+        """
+        r = self.radius
+        ebenen = [((p-self.mitte) @ np.array([self.quer, self.hoch]).T, n @ np.array([self.quer, self.hoch]).T)
+                  for p, n in (self.oben, self.unten)]
+        ebenen = [(p, n/np.linalg.norm(n)) for p, n in ebenen]
+
+        def g(p):
+            w = [(p-e) @ n for e, n in ebenen]+[np.linalg.norm(p, axis=1)-weite*r]
+            return -F._wmin(F._wmin(-w[0], -w[1], .22*r), -w[2], .22*r)
+        start = np.array([-.15*r, -.12*r])
+        w = np.linspace(0, 2*np.pi, 360, endpoint=False)
+        d = np.stack([np.cos(w), np.sin(w)], 1)
+        a, b = np.zeros(360), np.full(360, 1.3*r)
+        for _ in range(30):
+            m = (a+b)/2
+            drin = g(start+d*m[:, None]) < 0
+            a, b = np.where(drin, m, a), np.where(drin, b, m)
+        rand = start+d*a[:, None]
+        bogen = np.concatenate([[0], np.cumsum(np.linalg.norm(np.roll(rand, -1, 0)-rand, axis=1))])
+        zu = np.vstack([rand, rand[:1]])
+        stellen = np.linspace(0, bogen[-1], anzahl, endpoint=False)
+        rand = np.stack([np.interp(stellen, bogen, zu[:, i]) for i in (0, 1)], 1)
+        tang = np.roll(rand, -1, 0)-np.roll(rand, 1, 0)
+        aus = np.stack([tang[:, 1], -tang[:, 0]], 1)
+        aus = aus/np.linalg.norm(aus, axis=1, keepdims=True)
+        tief = np.sqrt(np.maximum(r*r-(rand**2).sum(1), 0))
+        welt = lambda q, t: q[:, :1]*self.quer+q[:, 1:]*self.hoch+np.asarray(t).reshape(-1, 1)*self.blick
+        innen = welt(rand, tief)/r
+        seit = welt(aus, np.zeros(anzahl))
+        seit = seit-(seit*innen).sum(1, keepdims=True)*innen
+        seit = seit/np.linalg.norm(seit, axis=1, keepdims=True)
+        reihen = []
+        for anteil, hoehe in ((0, -.04), (0, dicke*.55), (.22, dicke), (.62, dicke*1.05), (1, -.02)):
+            t = anteil*breite
+            reihen.append(self.mitte+(innen*np.cos(t)+seit*np.sin(t))*r*(1+hoehe))
+        return np.vstack(reihen), 5, (0, 0, .22, .62, 1)
+
     def augaepfel(self, segmente=32):
         """Zwei Kugeln mit übernommener Lage im Netz, damit sie sich später um ihre Mitte drehen lassen."""
         import bpy

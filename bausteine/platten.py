@@ -106,11 +106,34 @@ def auf_bogen(punkte, bogen, stellen):
     return np.stack([np.interp(stellen, bogen, punkte[:, i]) for i in range(3)], -1)
 
 
+def auflage(form, punkt, s0, t0, n0, x, y, heben=0.0):
+    """Glatte Auflage zweiten Grades unter einer Platte.
+
+    Gibt Höhe und Normale an den Stellen (x, y) und die mittlere Abweichung zur echten Form zurück. Direkt
+    aufgelegte Platten knittern, wo die Form knickt, zum Beispiel zwischen Bein und Bauch.
+    heben (0 bis 1) hebt die Auflage auf die höchsten Stellen der Form, sonst versinkt sie in einem Wulst.
+    """
+    o = np.asarray(punkt, float)
+    fuss = auf_flaeche(form, o+np.outer(x, s0)+np.outer(y, t0), 4)
+    d = fuss-o
+    a, b, h = d @ s0, d @ t0, d @ n0
+    w = np.clip((gradient(form, fuss) @ n0-.25)/.5, .02, 1)
+    feld = lambda p, q: np.stack([np.ones_like(p), p, q, p*p, p*q, q*q], 1)
+    m = feld(a, b)
+    k = np.linalg.lstsq(m*w[:, None], h*w, rcond=None)[0]
+    rest = np.clip(h-m @ k, -30, 30)
+    nor = np.outer(-(k[1]+2*k[3]*x+k[4]*y), s0)+np.outer(-(k[2]+k[4]*x+2*k[5]*y), t0)+n0
+    k[0] += heben*max(0.0, float(np.max(rest*(w > .3))))
+    return feld(x, y) @ k, nor/np.linalg.norm(nor, axis=1, keepdims=True), float(np.sqrt(np.mean(rest**2)))
+
+
 def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD, wurzel=0.15,
-           woelbung=0.12, anstellen=1.0, zufall=None, streuung=0.045, fase=0.10):
+           woelbung=0.12, anstellen=1.0, zufall=None, streuung=0.045, fase=0.10, glatt=False, hoechstrest=None, heben=0.0):
     """Dachziegelartige Platte. punkt liegt auf der Oberfläche, richtung zeigt zur freien Spitze.
 
     Die Platte folgt der Krümmung der Form. dicke ist die Höhe an der freien Kante.
+    glatt: auf einer geglätteten Auflage statt direkt auf der Form, siehe auflage(). Verhindert Knittern.
+    hoechstrest: weicht die Form stärker von dieser Auflage ab, entfällt die Platte und es kommt None zurück.
     """
     rng = zufall or np.random.default_rng(0)
     n0 = gradient(form, np.asarray(punkt, float).reshape(1, 3))[0]
@@ -128,14 +151,22 @@ def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD,
 
     innen = 1-2.2*flanke/min(breite, laenge)
     ringe = [(ring(1.0), None), (ring(1.0), -flanke*.75), (ring(innen), 0), (ring(.50), 0)]
+    if glatt:
+        alle = np.concatenate([q for q, _ in ringe])
+        hoehen, normalen, rest = auflage(form, punkt, s0, t0, n0, alle[:, 0], alle[:, 1]-wurzel*laenge, heben)
+        if hoechstrest is not None and rest > hoechstrest:
+            return None
     punkte, uv, kante, laeng = [], [], [], []
     aussen = u-mitte
     aussen = aussen/np.linalg.norm(aussen, axis=1, keepdims=True)
     for nr, (q, dh) in enumerate(ringe):
         b = q[:, 1]/laenge
         welt = np.asarray(punkt, float)+np.outer(q[:, 1]-wurzel*laenge, t0)+np.outer(q[:, 0], s0)
-        fuss = auf_flaeche(form, welt, 4)
-        nor = gradient(form, fuss)
+        if glatt:
+            fuss, nor = welt+np.outer(hoehen[nr*k:(nr+1)*k], n0), normalen[nr*k:(nr+1)*k]
+        else:
+            fuss = auf_flaeche(form, welt, 4)
+            nor = gradient(form, fuss)
         nor = nor*.45+n0*.55
         nor /= np.linalg.norm(nor, axis=1, keepdims=True)
         frei = np.clip(b/.95, 0, 1)
@@ -165,6 +196,83 @@ def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD,
         fl = [f[::-1] for f in fl]
     return sammler.dazu(p, fl, alle_uv, np.concatenate(kante+[[0.0]]).tolist(),
                         np.concatenate(laeng+[[.5]]).tolist(), punkt)
+
+
+def schale(sammler, linie, radien, von, bis, winkel, abstand, zacke=0.0, zufall=None, reihen=5, spalten=6, tiefe=2.5,
+           seiten=(1, -1)):
+    """Plattenstück, das eine gebogene Linie wie ein Dachziegel umgreift, zum Beispiel über Braue oder Finger.
+
+    linie/radien beschreiben den Wulst wie bei form.kette. von und bis sind Weglängen auf der Linie, winkel die
+    Grenzen quer dazu in Grad (0 = oben, positiv = außen). abstand ist (an der Wurzel, an der freien Kante).
+    Eine gerade Platte passt auf eine räumlich gekrümmte Linie nie: Sie steckt fest oder steht ab.
+    """
+    from .form import weich_interp
+    rng = zufall or np.random.default_rng(0)
+    p = np.asarray(linie, float)
+    weg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    w = np.linspace(0, weg[-1], 60)
+    fein = np.stack([weich_interp(w, weg, p[:, i]) for i in range(3)], 1)
+    tang = np.gradient(fein, w, axis=0)
+
+    def an(feld, u):
+        return np.array([np.interp(u, w, feld[:, i]) for i in range(3)])
+    m, n = reihen, spalten
+    phi, stoer = np.radians(np.linspace(*winkel, n)), rng.normal(0, .06*(abstand[1]+tiefe), (m, n))
+    oben, innen = [], []
+    for i, t in enumerate(np.linspace(0, 1, m)):
+        for j, f in enumerate(phi):
+            q = 2*j/(n-1)-1
+            u = von+(bis-von+zacke*(1-1.6*abs(q-.15)))*t
+            c, e = an(fein, u), norm(an(tang, u))
+            v = norm(np.cross(e, (0, 0, 1.0)))
+            f = f*(.8+.2*min(1, 3*t))
+            r = math.cos(f)*np.cross(v, e)+math.sin(f)*v
+            wulst = float(np.interp(u, weg, radien))
+            mitten = 0 < i < m-1 and 0 < j < n-1
+            oben.append(c+r*(wulst+abstand[0]+(abstand[1]-abstand[0])*t**.8+.4*stoer[i, j]*mitten))
+            innen.append(c+r*(wulst-tiefe))
+    oben, innen = np.array(oben), np.array(innen)
+    rand = [*range(n)]+[i*n+n-1 for i in range(1, m)]+[(m-1)*n+j for j in range(n-2, -1, -1)]+[i*n for i in range(m-2, 0, -1)]
+    k = len(rand)
+    punkte = np.vstack([oben, innen[rand]])
+    fl = [(i*n+j, i*n+j+1, (i+1)*n+j+1, (i+1)*n+j) for i in range(m-1) for j in range(n-1)]
+    a, b, c = (punkte[i] for i in fl[len(fl)//2][:3])
+    fl += [(rand[i], m*n+i, m*n+(i+1) % k, rand[(i+1) % k]) for i in range(k)]
+    if np.dot(np.cross(b-a, c-a), a-innen.mean(0)) < 0:
+        fl = [f[::-1] for f in fl]
+    gross = float(np.mean(radien))+abstand[1]
+    laenge = np.repeat(np.linspace(0, 1, m), n)
+    netz = np.stack([np.tile(phi*gross, m), laenge*(bis-von)], 1)
+    aus = netz[rand]-netz.mean(0)
+    aus = aus/np.linalg.norm(aus, axis=1, keepdims=True)*np.linalg.norm(oben[rand]-innen[rand], axis=1)[:, None]
+    uv = np.vstack([netz, netz[rand]+aus])
+    kante = np.zeros(len(punkte))
+    kante[rand] = np.clip(laenge[rand]*2, .3, 1)
+    laeng = np.concatenate([laenge, laenge[rand]]).tolist()
+    for s in seiten:
+        g = np.array([s, 1, 1])
+        sammler.dazu(punkte*g, fl if s > 0 else [f[::-1] for f in fl], uv, kante.tolist(), laeng, oben.mean(0)*g)
+
+
+def selbst_durchdrungen(objekt):
+    """Nummern der Teile, deren Flächen sich gegenseitig schneiden. Ziel ist eine leere Liste.
+
+    Solche Teile reißen in der UV und beim Bewegen zuerst auf.
+    """
+    from mathutils.bvhtree import BVHTree
+    m = objekt.data
+    teil = np.empty(len(m.vertices), np.int32)
+    m.attributes["teil"].data.foreach_get("value", teil)
+    orte, gruppen = [tuple(v.co) for v in m.vertices], {}
+    for f in m.polygons:
+        v = tuple(f.vertices)
+        gruppen.setdefault(int(teil[v[0]]), []).extend((v[0], v[i], v[i+1]) for i in range(1, len(v)-1))
+    aus = []
+    for nr, dreiecke in gruppen.items():
+        baum = BVHTree.FromPolygons(orte, dreiecke, epsilon=0)
+        if any(i < j and not set(dreiecke[i]) & set(dreiecke[j]) for i, j in baum.overlap(baum)):
+            aus.append(nr)
+    return aus
 
 
 def band(sammler, form, linien, dicke, rand=0.12):
