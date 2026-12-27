@@ -157,9 +157,8 @@ def verzerrung(obj):
             "gespiegelt": int((det < 0).sum())}
 
 
-def gleiche_dichte(obj, faktor=1.0):
-    """Skaliert jede Insel so, dass eine Welteinheit genau faktor UV-Einheiten ergibt."""
-    p, t, ecken = _dreiecke(obj)
+def _inseln(obj):
+    """Nummer der UV-Insel je Fläche und die Anzahl der Inseln."""
     m = obj.data
     bm = bmesh.new()
     bm.from_mesh(m)
@@ -183,6 +182,43 @@ def gleiche_dichte(obj, faktor=1.0):
                     stapel.append(g.face)
         nr += 1
     bm.free()
+    return insel, nr
+
+
+def ueberlappung(obj, raster=256):
+    """Größter Anteil einer Insel, der auf sich selbst liegt (0 = sauber).
+
+    Weder umgeklappte Dreiecke noch die Verzerrung verraten diesen Fehler: Zwei Arme derselben Insel können sauber
+    abgewickelt übereinanderliegen. Beim Backen überschreiben sie sich gegenseitig, im Bild als dunkle Krümel.
+    """
+    _, t, _ = _dreiecke(obj)
+    m = obj.data
+    insel, nr = _inseln(obj)
+    flaeche = np.empty(len(m.loop_triangles), int)
+    m.loop_triangles.foreach_get("polygon_index", flaeche)
+    zu = insel[flaeche]
+    schlimm = 0.0
+    for i in range(nr):
+        q = t[zu == i]
+        lo, hi = q.min((0, 1)), q.max((0, 1))
+        q = (q-lo)/max((hi-lo).max(), 1e-12)*(raster-1)
+        zahl = np.zeros((raster+1, raster+1), int)
+        for d in q:
+            x0, y0 = np.floor(d.min(0)).astype(int)
+            x1, y1 = np.ceil(d.max(0)).astype(int)+1
+            x, y = np.meshgrid(np.arange(x0, x1)+.4871, np.arange(y0, y1)+.5137)  # nie genau auf einer Kante
+            e = [(d[(k+1) % 3, 0]-d[k, 0])*(y-d[k, 1])-(d[(k+1) % 3, 1]-d[k, 1])*(x-d[k, 0]) for k in range(3)]
+            drin = ((e[0] > 0) & (e[1] > 0) & (e[2] > 0)) | ((e[0] < 0) & (e[1] < 0) & (e[2] < 0))
+            zahl[y0:y1, x0:x1] += drin[:raster+1-y0, :raster+1-x0]
+        schlimm = max(schlimm, float((zahl > 1).sum()/max((zahl > 0).sum(), 1)))
+    return schlimm
+
+
+def gleiche_dichte(obj, faktor=1.0):
+    """Skaliert jede Insel so, dass eine Welteinheit genau faktor UV-Einheiten ergibt."""
+    p, t, ecken = _dreiecke(obj)
+    m = obj.data
+    insel, nr = _inseln(obj)
     flaeche = np.empty(len(m.loop_triangles), int)
     m.loop_triangles.foreach_get("polygon_index", flaeche)
     a3 = np.linalg.norm(np.cross(p[:, 1]-p[:, 0], p[:, 2]-p[:, 0]), axis=1)

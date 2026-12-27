@@ -313,6 +313,47 @@ class Rechnen(unittest.TestCase):
         nase = W.drehung(nick=30) @ np.array([0, -1, 0])
         self.assertAlmostEqual(nase[2], -math.sin(math.radians(30)))
 
+    def test_drehung_um_beliebige_achse(self):
+        import numpy as np
+        from bausteine import bewegung as B
+        np.testing.assert_allclose(B.um((2, 0, 0), 30), B.drehung(nick=30), atol=1e-12)
+        r = B.um((1, 2, -1), 50)
+        np.testing.assert_allclose(r @ r.T, np.eye(3), atol=1e-12)
+        np.testing.assert_allclose(B._anteil(r, .4), B.um((1, 2, -1), 20), atol=1e-9)
+        np.testing.assert_allclose(B._anteil(np.eye(3), .4), np.eye(3))
+
+    def test_zehen_und_kniescheibe_folgen_dem_bein(self):
+        import numpy as np
+        from types import SimpleNamespace as N
+        from bausteine import bewegung as B
+
+        def knochen(name, eltern, kopf):
+            m = np.eye(4)
+            m[:3, 3] = kopf
+            return N(name=name, matrix_local=m, tail_local=np.add(kopf, (0, 1, 0)), parent=eltern)
+        becken = knochen("becken", None, (0, 0, 10))
+        ober = knochen("ober", becken, (0, 0, 10))
+        unter = knochen("unter", ober, (0, -1, 5))
+        fuss = knochen("fuss", unter, (0, 0, 1))
+        teile = [becken, ober, knochen("knie", ober, (0, -1, 5)), unter, fuss, knochen("zehen", fuss, (0, -2, 0))]
+        f = B.Figur(N(data=N(bones=teile)))
+        neigung = 25
+        f.versatz["becken"] = np.array([0, 0, -2.0])
+        f.bein("ober", "unter", "fuss", (0, 1, 1.5), (0, -1, 0), B.drehung(nick=neigung))
+        f.mit["knie"] = ("unter", .5)
+        f.dreh["zehen"] = B.drehung(nick=-neigung)
+        f.rechnen()
+        np.testing.assert_allclose(f.welt["zehen"][:3, :3], np.eye(3), atol=1e-9, err_msg="Die Zehen bleiben flach")
+        soll = np.array([0, 1, 1.5])+B.drehung(nick=neigung) @ [0, -2, -1]
+        np.testing.assert_allclose(f.welt["zehen"][:3, 3], soll, atol=1e-9)
+        np.testing.assert_allclose(f.welt["knie"][:3, 3], f.welt["unter"][:3, 3], atol=1e-9)
+
+        def winkel(a, b):
+            r = f.gedreht(a).T @ f.gedreht(b)
+            return np.degrees(np.arccos((np.trace(r)-1)/2))
+        self.assertGreater(winkel("ober", "unter"), 20)
+        self.assertAlmostEqual(winkel("ober", "knie"), .5*winkel("ober", "unter"), places=6)
+
     def test_fuss_taucht_beim_abrollen_nicht_ein(self):
         import numpy as np
         from bausteine import bewegung as W
@@ -571,6 +612,34 @@ class Steinechse(unittest.TestCase):
                                "--speed", str(self.werte["gang"]["tempo_m_s"]), "--ground", "0", "--loop", "Walk"],
                               capture_output=True, text=True, timeout=120)
         self.assertEqual(lauf.returncode, 0, lauf.stdout+lauf.stderr)
+
+
+@unittest.skipUnless(BPY, "bpy fehlt")
+class InselAufSichSelbst(unittest.TestCase):
+    """Zwei Arme derselben Insel liegen übereinander, ohne dass Verzerrung oder umgeklappte Dreiecke es verraten."""
+
+    def _band(self, uv):
+        import bpy
+        punkte = [(x, y, 0) for x in range(5) for y in range(2)]
+        flaechen = [(2*i, 2*i+2, 2*i+3, 2*i+1) for i in range(4)]
+        netz = bpy.data.meshes.new("Band")
+        netz.from_pydata(punkte, [], flaechen)
+        netz.uv_layers.new(name="UVMap").data.foreach_set(
+            "uv", [w for f in flaechen for p in f for w in uv(*punkte[p][:2])])
+        return bpy.data.objects.new("Band", netz)
+
+    def test_ueberlappung(self):
+        from bausteine import abwicklung as A
+        flach = self._band(lambda x, y: (x/4, y/4))
+        self.assertEqual(A.ueberlappung(flach), 0.0)
+        # Das Band kehrt nach drei Vierteln um: Fläche 4 liegt auf Fläche 3.
+        gefaltet = self._band(lambda x, y: (min(x, 6-x)/4, y/4))
+        self.assertAlmostEqual(A.ueberlappung(gefaltet), 1/3, delta=.02)
+        # Zwei Inseln dürfen vor dem Packen übereinanderliegen, das zählt nicht.
+        import bpy
+        zwei = self._band(lambda x, y: (x/4, y/4))
+        zwei.data.uv_layers.active.data.foreach_set("uv", [0, 0, .5, 0, .5, .5, 0, .5]*4)
+        self.assertEqual(A.ueberlappung(zwei), 0.0)
 
 
 if __name__ == "__main__":

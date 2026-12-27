@@ -16,6 +16,15 @@ def drehung(nick=0, roll=0, gier=0):
     return rz @ rx @ ry
 
 
+def um(achse, grad):
+    """Drehung um eine beliebige Achse, zum Beispiel ein schräges Fingergelenk."""
+    a = np.asarray(achse, float)
+    x, y, z = a/np.linalg.norm(a)
+    k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    w = math.radians(grad)
+    return np.eye(3)+math.sin(w)*k+(1-math.cos(w))*k @ k
+
+
 def weich(x):
     x = min(max(x, 0.0), 1.0)
     return x*x*(3-2*x)
@@ -38,8 +47,19 @@ def _rahmen(richtung, seite):
     return np.stack([x, y, np.cross(x, y)], 1)
 
 
+def _anteil(r, anteil):
+    """Bruchteil einer Drehmatrix um dieselbe Achse."""
+    achse = np.array([r[2, 1]-r[1, 2], r[0, 2]-r[2, 0], r[1, 0]-r[0, 1]])
+    lang = np.linalg.norm(achse)
+    return um(achse, math.degrees(math.atan2(lang, np.trace(r)-1))*anteil) if lang > 1e-9 else np.eye(3)
+
+
 class Figur:
-    """Rechnet eine Pose aus. dreh[name] = Weltdrehung relativ zum Eltern, versatz[name] = Weltverschiebung."""
+    """Rechnet eine Pose aus. dreh[name] = Weltdrehung relativ zum Eltern, versatz[name] = Weltverschiebung.
+
+    mit[name] = (Knochen, Anteil) lässt einen Knochen anteilig mitdrehen, zum Beispiel die Kniescheibe halb mit dem
+    Unterschenkel. Knochen unterhalb eines Beins (Zehen, Kniescheibe) werden nach dem Bein gerechnet.
+    """
 
     def __init__(self, ruestung):
         self.r = ruestung
@@ -51,7 +71,7 @@ class Figur:
         self.neu()
 
     def neu(self):
-        self.dreh, self.versatz, self.beine, self.welt, self.basis = {}, {}, [], {}, {}
+        self.dreh, self.versatz, self.mit, self.beine, self.welt, self.basis = {}, {}, {}, [], {}, {}
 
     def bein(self, ober, unter, fuss, ziel, pol, fussdrehung):
         self.beine.append((ober, unter, fuss, np.asarray(ziel, float), np.asarray(pol, float), fussdrehung))
@@ -62,21 +82,34 @@ class Figur:
         self.basis[n] = np.linalg.inv(vor) @ m
         self.welt[n] = m
 
+    def gedreht(self, n):
+        """Drehung eines gerechneten Knochens gegenüber der Ruhepose, in Weltachsen."""
+        return self.welt[n][:3, :3] @ self.ruhe[n][:3, :3].T if n else np.eye(3)
+
+    def _vorwaerts(self, n):
+        e = self.eltern[n]
+        m = self.welt[e] @ np.linalg.inv(self.ruhe[e]) @ self.ruhe[n] if e else self.ruhe[n].copy()
+        r = self.dreh.get(n)
+        if n in self.mit:
+            quelle, anteil = self.mit[n]
+            halb = _anteil(self.gedreht(self.eltern[quelle]).T @ self.gedreht(quelle), anteil)
+            r = halb if r is None else halb @ r
+        if r is not None:
+            m[:3, :3] = self.gedreht(e) @ r @ self.ruhe[n][:3, :3]
+        if n in self.versatz:
+            m[:3, 3] += self.versatz[n]
+        self._setze(n, m)
+
     def rechnen(self):
         gebeugt = {b for x in self.beine for b in x[:3]}
+        danach = set()  # hängen an einem Bein und kommen erst nach ihm dran
+        for n in self.folge:
+            if n not in gebeugt and (self.eltern[n] in gebeugt or self.eltern[n] in danach):
+                danach.add(n)
         self.reichweite = {}
         for n in self.folge:
-            if n in gebeugt:
-                continue
-            e = self.eltern[n]
-            vor = self.welt[e] @ np.linalg.inv(self.ruhe[e]) @ self.ruhe[n] if e else self.ruhe[n].copy()
-            m = vor.copy()
-            if n in self.dreh:
-                eltern_dreh = (self.welt[e] @ np.linalg.inv(self.ruhe[e]))[:3, :3] if e else np.eye(3)
-                m[:3, :3] = eltern_dreh @ self.dreh[n] @ self.ruhe[n][:3, :3]
-            if n in self.versatz:
-                m[:3, 3] += self.versatz[n]
-            self._setze(n, m)
+            if n not in gebeugt and n not in danach:
+                self._vorwaerts(n)
         for ober, unter, fuss, ziel, pol, fd in self.beine:
             e = self.eltern[ober]
             h = (self.welt[e] @ np.linalg.inv(self.ruhe[e]) @ np.append(self.kopf[ober], 1))[:3]
@@ -104,6 +137,9 @@ class Figur:
             m[:3, :3] = fd @ self.ruhe[fuss][:3, :3]
             m[:3, 3] = knoechel
             self._setze(fuss, m)
+        for n in self.folge:
+            if n in danach:
+                self._vorwaerts(n)
         return self.basis
 
 
