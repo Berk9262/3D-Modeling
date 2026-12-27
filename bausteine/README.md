@@ -11,6 +11,7 @@ Fertige Python-Teile für Blender 5. Ein Agent baut damit eine Figur aus Messpun
 | `stein.py` | Gemalter Stein, Kristall, Horn, Maul und Auge aus gemessenen Farben. Backt Farbe, Relief, Rauheit und Leuchten. |
 | `skelett.py` | Skelett aus Messpunkten, weiche Gewichte für Haut, starre Gewichte für Platten. |
 | `bewegung.py` | Beine mit verankerten Füßen, Zehen und Kniescheiben am Bein, geschlossene Zyklen, Export als Action. |
+| `durchdringung.py` | Prüft jeden Clip auf Teile, die ineinander stecken, mit Tiefe und Bildnummer. |
 
 ## Ansehen
 
@@ -27,7 +28,7 @@ Das Beispiel baut eine kleine Echse und speichert `figur.glb`, `figur.blend`, di
 3. **Graubild.** Lege die Umrisslinie über das Blatt, bevor Teile dazukommen. Weicht sie ab, ändere die Messreihe und nicht das fertige Netz.
 4. **Teile.** Platten liegen auf der Form und folgen ihrer Krümmung. Von hinten nach vorn überlappen lassen.
 5. **UV und Material.** Erst abwickeln, dann `verzerrung` ansehen. Der Median soll unter 1,2 liegen, `gespiegelt` und `ueberlappung` sollen 0 sein. Eine Insel, die auf sich selbst liegt, zeigt sich sonst erst im gebackenen Bild als dunkle Krümel. Sie braucht eine Naht mehr. Farben mit `tools/material_quality.py palette` vom Blatt messen.
-6. **Rig und Bewegung.** Knochen an die gemessenen Gelenke setzen. `schreiben` meldet die Reichweite jedes Beins. Ab 1,0 ist das Bein überstreckt und der Fuß hebt ab.
+6. **Rig und Bewegung.** Knochen an die gemessenen Gelenke setzen. `schreiben` meldet die Reichweite jedes Beins. Ab 1,0 ist das Bein überstreckt und der Fuß hebt ab. Danach `durchdringung.in_bewegung` über alle Clips laufen lassen und die Bilder mit den größten Tiefen ansehen.
 7. **Prüfen.** Zum Schluss die GLB mit [figur_pruefung.py](../docs/figurpruefung.md) messen.
 
 ## Regeln aus der Praxis
@@ -46,6 +47,7 @@ Das Beispiel baut eine kleine Echse und speichert `figur.glb`, `figur.blend`, di
 - Eingemalte Fugen auf dunkler Haut mit kleiner `fugen_kraft` anlegen. Kräftige Linien sehen aus wie ein aufgemaltes Gitter.
 - Nach `form.netz` steht die Zahl umgeklappter Flächen in `obj["falten"]`. Ziel ist 0.
 - Zehen beim Abrollen gegen den Fuß zurückdrehen, dann bleiben sie flach. Eine Kniescheibe folgt mit `mit["knie"] = ("unterschenkel", .5)`.
+- Schulterkappen und Schlüsselbeine nicht starr binden. Innen gehören sie zum Brustkorb, weiter außen zur Schulter, der Rand zum Teil zum Oberarm. Der Hals darf den Schulteransatz des Rumpfs nicht mitdrehen, sonst taucht die Klammer ein.
 - Beim Abrollen die Sohle mitgeben: `abgerollt(…, sohle(netz, ruestung, knochen))`. Lange Krallen tauchen sonst in den Boden.
 - Maulinneres und Zähne ohne Verdeckung backen. Bei geschlossenem Maul werden sie sonst schwarz.
 - Bauchbänder brauchen schmale Fugen: `wurzel` kurz und schwach, `verdeckung_weite` klein. Mit den Werten der Rückenplatten wird ein Drittel jedes Bandes dunkel.

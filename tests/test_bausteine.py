@@ -642,5 +642,59 @@ class InselAufSichSelbst(unittest.TestCase):
         self.assertEqual(A.ueberlappung(zwei), 0.0)
 
 
+
+@unittest.skipUnless(BPY, "bpy fehlt")
+class Durchdringung(unittest.TestCase):
+    """Zwei Würfel an zwei Knochen. Der Clip schiebt den linken in den rechten."""
+
+    def setUp(self):
+        import bpy
+        import numpy as np
+        from bausteine import skelett as K
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.r = K.armatur("R", [("mitte", None, (0, 0, 0), (0, 0, 1), (0, -1, 0)),
+                                 ("arm.L", "mitte", (1, 0, 0), (1, 0, 1), (0, -1, 0)),
+                                 ("arm.R", "mitte", (-1, 0, 0), (-1, 0, 1), (0, -1, 0)),
+                                 ("hand.L", "arm.L", (1, 0, 1), (1, 0, 2), (0, -1, 0))], 1.0)
+        stuecke = []
+        for knochen, x, z, dick in (("arm.L", 1, .5, .5), ("arm.R", -1, .5, 1), ("hand.L", 1, .9, .4)):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 0, z), scale=(1, dick, dick))
+            o = bpy.context.object
+            bpy.ops.object.transform_apply(location=True, scale=True)
+            K.zuweisen(o, np.ones((8, 1)), [knochen])
+            stuecke.append(o)
+        self.o = K.verbinden(stuecke, self.r, "Netz", 1.0)
+
+    def clip(self, weite, fps=30):
+        from bausteine import bewegung as B
+
+        def pose(t, f):
+            f.versatz["arm.L"] = (-weite*min(t/.5, 1), 0, 0)
+        return B.schreiben(self.r, "Schieben", 20, pose, fps)
+
+    def test_tiefe_und_bild(self):
+        from bausteine import durchdringung as D
+        self.assertEqual(set(D.teile(self.o)), {"arm.L", "arm.R", "hand.L"})
+        self.clip(1.2)
+        f = D.in_bewegung(self.r, self.o)
+        self.assertEqual({(x["teil"], x["steckt_in"]) for x in f}, {("arm.L", "arm.R"), ("hand.L", "arm.R")})
+        self.assertAlmostEqual(f[0]["tiefe"], .2, delta=.01)
+        self.assertGreaterEqual(f[0]["bild"], 15)
+        self.assertGreater(min(f[0]["bilder"]), 10, "Vorher berühren sich die Würfel nicht")
+        self.assertEqual(D.in_bewegung(self.r, self.o, ausser=[("arm", "arm"), ("hand", "arm.R")]), [])
+
+    def test_gelenk_in_ruhe_zaehlt_nicht(self):
+        from bausteine import durchdringung as D
+        self.clip(.6)  # Hand und Arm überlappen schon in Ruhe und bewegen sich zusammen.
+        self.assertEqual(D.in_bewegung(self.r, self.o), [])
+
+    def test_clip_setzt_die_bildrate(self):
+        import bpy
+        bpy.context.scene.render.fps = 24
+        self.clip(.1, 30)
+        bild = bpy.context.scene.render
+        self.assertAlmostEqual(bild.fps/bild.fps_base, 30)
+
+
 if __name__ == "__main__":
     unittest.main()

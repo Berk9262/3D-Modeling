@@ -184,6 +184,10 @@ def schreiben(ruestung, name, bilder, pose, fps=30, zyklus=False):
     """Erzeugt eine Action. pose(t, figur) stellt die Figur für die Zeit t in Sekunden ein. Gibt Messwerte zurück."""
     import bpy
     from mathutils import Matrix
+    # Der Export rechnet Bilder mit der Bildrate der Szene in Sekunden um. Steht dort 24, läuft alles zu langsam.
+    bild = bpy.context.scene.render
+    bild.fps = round(fps)
+    bild.fps_base = round(fps)/fps
     f = Figur(ruestung)
     ruestung.animation_data_create()
     act = bpy.data.actions.new(name)
