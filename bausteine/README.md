@@ -38,14 +38,18 @@ Das Beispiel baut eine kleine Echse und speichert `figur.glb`, `figur.blend`, di
 - Im Maul darf kein Hals stehen. Schneide ihn über der Kieferunterkante weg und setze eine Rachenwand ein.
 - Farbgrenzen über ein weiches Punktmerkmal steuern (`stein.gemischt`), nicht über die Flächenauswahl. Sonst wird die Grenze zackig.
 - Platten starr an einen Hautpunkt binden (`starr_je_teil`). Weich gebundener Stein sieht aus wie Gummi.
-- Platten mit `glatt=True` setzen. Direkt aufgelegt knittern sie, wo Bein und Bauch zusammentreffen. `hoechstrest` lässt sie dort ganz weg.
-- Brauen und andere gebogene Wülste mit `schale` belegen. Eine gerade Platte steckt dort fest oder steht ab.
-- `selbst_durchdrungen` nennt Teile, die sich selbst schneiden. Ziel ist eine leere Liste.
-- Zahnwurzeln in eine Zahnfleischleiste setzen und mit `freie_wurzeln` prüfen. Schwebende Zähne fallen erst bei offenem Maul auf.
+- Platten mit `glatt=True` setzen. Direkt aufgelegt knittern sie, wo Bein und Bauch zusammentreffen. `hoechstrest` lässt sie dort ganz weg, ebenso an Hörnern und an Spitzen, die zu schmal sind. Ohne `hoechstrest` steckt ein Horn oder Bein durch die Platte. `heben=1` legt sie über einen flachen Wulst. Beide schalten `glatt` ein.
+- Brauen und andere gebogene Wülste mit `schale` belegen. Eine gerade Platte steckt dort fest oder steht ab. Die Laufrichtung der Linie ist egal, positive Winkel liegen außen. Auch senkrechte und zurückgebogene Finger gehen.
+- `selbst_durchdrungen` nennt Teile, die sich selbst schneiden. Ziel ist eine leere Liste. Zwei verschiedene Teile, die sich schneiden, meldet es nicht.
+- Zahnwurzeln in eine Zahnfleischleiste setzen und mit `freie_wurzeln` prüfen. Der Träger muss geschlossen sein, Kiefer und Leiste dürfen sich darin überlappen. Schwebende Zähne fallen erst bei offenem Maul auf.
 - Das Kopfnetz schneidet den Augapfel gezackt an. `lidringe` legt einen sauberen Rand darüber, die Lider des Kopfs dafür etwas weiter öffnen.
 - Eingemalte Fugen auf dunkler Haut mit kleiner `fugen_kraft` anlegen. Kräftige Linien sehen aus wie ein aufgemaltes Gitter.
 - Nach `form.netz` steht die Zahl umgeklappter Flächen in `obj["falten"]`. Ziel ist 0.
 - Beim Abrollen die Sohle mitgeben: `abgerollt(…, sohle(netz, ruestung, knochen))`. Lange Krallen tauchen sonst in den Boden.
 - Maulinneres und Zähne ohne Verdeckung backen. Bei geschlossenem Maul werden sie sonst schwarz.
+- Bauchbänder brauchen schmale Fugen: `wurzel` kurz und schwach, `verdeckung_weite` klein. Mit den Werten der Rückenplatten wird ein Drittel jedes Bandes dunkel.
+- Zerfällt die helle Plattenkante in Striche wie ein Morsecode, ist die Störung zu fein. `abrieb=(Länge, kleinste Deckkraft)` mit einer Länge ab etwa einer halben Platte und mindestens .4 Deckkraft setzen.
+- Dunkle Flecken, die erst in der Bewegung auftauchen, sind eingesteckte Stellen. `verborgen` lässt sie in ihrer Farbe. Bleibt ein Fleck, kommt er von `wurzel`: dort am Plattenende `laenge` anheben.
+- Farbgrenzen brauchen genug Punkte. Ist das Spielnetz dafür zu grob, nur zum Backen eine feiner geteilte Kopie mit derselben UV nehmen. Das Spielnetz bleibt unverändert.
 
 Eigene Figuren, Blätter und Messwerte gehören nach `.local/`. Dieser Ordner wird nicht veröffentlicht.

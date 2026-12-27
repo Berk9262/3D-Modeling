@@ -54,7 +54,7 @@ def teile(rumpf):
             q = P.auf_bogen(p, s, x)
             for seite in ((1, -1) if x > 0 else (1,)):
                 P.platte(schuppen, rumpf, q*[seite, 1, 1], (seite*.1, 1, -.25), breite, 29, 4.2,
-                         zufall=np.random.default_rng(100*nr+k), glatt=True)
+                         zufall=np.random.default_rng(100*nr+k), hoechstrest=.5)  # an der Schwanzspitze trägt nichts mehr
     for b in BEINE.values():
         for dx in (-9, 0, 9):
             for seite in (1, -1):

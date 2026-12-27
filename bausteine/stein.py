@@ -141,7 +141,8 @@ def fuge(a, b):
 
 def stein(name, mitte, dunkel, hell, saum, rost, tiefe, ader, zelle=26, kippung=.22, ader_breite=.55, platten=False,
           verdeckung_weite=16, spruenge=1.0, rostanteil=1.0, flecken=1.0, saum_ab=.80, schatten=.92, fugen=(),
-          fugen_breite=1.1, fugen_kraft=.88, offen=None, lidrand=None, licht_von_oben=.10):
+          fugen_breite=1.1, fugen_kraft=.88, offen=None, lidrand=None, licht_von_oben=.10,
+          wurzel=(.05, .72, .72), wechsel=.16, verborgen=.04, abrieb=(7, .08)):
     """Gemalter Stein: behauene Flächen, feine Adern, helle abgeriebene Kanten, Rostspuren, dunkle Fugen.
 
     flecken dämpft die Farbunterschiede der Zellen. Auf großen glatten Flächen wirken sie sonst wie Tarnmuster.
@@ -149,8 +150,14 @@ def stein(name, mitte, dunkel, hell, saum, rost, tiefe, ader, zelle=26, kippung=
     fugen_kraft: Deckkraft der dunklen Fuge. Auf dunkler Haut kleiner wählen, sonst wirkt sie aufgemalt.
     offen: Punktmerkmal (0 bis 1), das die Verdeckung aufhebt, etwa an Lippen eines geschlossenen Mauls.
     schatten: Stärke der eingemalten Verdeckung. Unter beweglichen Platten kleiner wählen, sonst bleiben Flecken.
+    verborgen: Unter dieser Verdeckung gilt eine Stelle als eingesteckt und behält ihre Farbe. Sonst kommen in der
+        Bewegung schwarze Flecken mit harter Kante zum Vorschein. 0 schaltet das ab.
+    abrieb: (Länge, kleinste Deckkraft) der hellen Kante. Kurze Längen zerhacken sie in Striche, 1 macht sie durchgehend.
     lidrand: (Augenmitte, innen, außen) malt den Lidrand rund um den Augapfel dunkel.
     licht_von_oben: leichte eingemalte Aufhellung nach oben und Abdunklung nach unten.
+    platten: Teile aus platten.py mit abgeriebener Kante und dunkler Wurzel. Gilt auch für Bauchbänder.
+    wurzel: (Anfang, Ende, Stärke) der dunklen Fuge unter der Nachbarplatte, gemessen von der Wurzel bis zur Kante.
+    wechsel: Helligkeitsunterschied von Platte zu Platte.
     """
     n = _netz(name)
     ort = n.verzerrt(34, 16)
@@ -166,9 +173,9 @@ def stein(name, mitte, dunkel, hell, saum, rost, tiefe, ader, zelle=26, kippung=
     c = n.mische(1.0, c, n.k("ShaderNodeCombineColor", {i: n.stufe(fein, .2, .8, .86, 1.14) for i in range(3)}).outputs[0], "MULTIPLY")
     if platten:
         z = n.k("ShaderNodeTexWhiteNoise", {"W": n.merkmal("teil")}, noise_dimensions="1D").outputs["Value"]
-        heller = n.stufe(z, 0, 1, .84, 1.16)
+        heller = n.stufe(z, 0, 1, 1-wechsel, 1+wechsel)
         c = n.mische(1.0, c, n.k("ShaderNodeCombineColor", {i: heller for i in range(3)}).outputs[0], "MULTIPLY")
-        c = n.mische(n.stufe(n.merkmal("laenge"), .05, .72, .72, 0), c, linear(tiefe))
+        c = n.mische(n.stufe(n.merkmal("laenge"), wurzel[0], wurzel[1], wurzel[2], 0), c, linear(tiefe))
     luecke = n.stufe(n.rauschen(20, 2), .40, .56)
     linie = n.mal(n.mal(n.stufe(abstand, ader_breite*.45, ader_breite*1.5, 1, 0), luecke), spruenge)
     linie_k = n.mal(n.mal(n.stufe(abstand_k, ader_breite*.25, ader_breite*.9, 1, 0), n.stufe(n.rauschen(14, 2), .5, .62)), .55*spruenge)
@@ -176,9 +183,12 @@ def stein(name, mitte, dunkel, hell, saum, rost, tiefe, ader, zelle=26, kippung=
     tief_f = None
     if fugen:
         tief_f, neben = n.fugen(fugen, fugen_breite)
-        c = n.mische(n.mal(neben, n.stufe(n.rauschen(10, 3), .38, .62, 0, .55)), c, linear(ader))
+        neben = n.mal(neben, n.m("SUBTRACT", 1.0, tief_f))
+        c = n.mische(n.mal(neben, n.stufe(n.rauschen(10, 3), .38, .62, 0, .62*fugen_kraft)), c, linear(ader))
         c = n.mische(n.mal(tief_f, fugen_kraft), c, linear(tiefe))
     ao = n.verdeckung(verdeckung_weite)
+    if verborgen:
+        ao = n.m("MAXIMUM", ao, n.stufe(ao, verborgen*.5, verborgen, 1, 0))
     if offen:
         ao = n.m("MAXIMUM", ao, n.merkmal(offen))
     c = n.mische(n.stufe(ao, .15, .92, schatten, 0), c, linear(tiefe))
@@ -189,9 +199,10 @@ def stein(name, mitte, dunkel, hell, saum, rost, tiefe, ader, zelle=26, kippung=
         c = n.mische(n.stufe(weit, lidrand[1], lidrand[2], .92, 0), c, linear(tiefe))
     if platten:
         rand = n.merkmal("kante")
-        breite = n.stufe(rand, saum_ab, .97)
-        c = n.mische(n.mal(n.mal(breite, n.stufe(n.rauschen(9, 3), .30, .60, .30, 1)), .72), c, linear(saum))
-        c = n.mische(n.mal(n.mal(breite, n.stufe(n.rauschen(6.5, 4), .57, .68)), .8*rostanteil), c, linear(rost))
+        breite = n.stufe(rand, saum_ab, min(.97, saum_ab+.06) if saum_ab < .9 else .99)
+        kante_da = n.stufe(n.rauschen(abrieb[0], 4 if abrieb[0] < 10 else 2), .38, .60, abrieb[1], 1)
+        c = n.mische(n.mal(n.mal(n.stufe(rand, saum_ab-.45, 1), n.stufe(n.rauschen(13, 3), .50, .72)), .42*rostanteil), c, linear(rost))
+        c = n.mische(n.mal(n.mal(breite, kante_da), .78), c, linear(saum))
     else:
         c = n.mische(n.mal(n.mal(linie, n.stufe(n.rauschen(11, 3), .54, .68)), .8*rostanteil), c, linear(rost))
     licht = n.stufe(n.k("ShaderNodeSeparateXYZ", {0: n.normale}).outputs[2], -1, 1, 1-licht_von_oben, 1+licht_von_oben)
@@ -239,32 +250,46 @@ def kristall(name, dunkel, mitte, hell, kante, leuchtkraft=.12, zelle=34, risse=
                     n.vek("SCALE", c, skala=leuchtkraft), ao)
 
 
-def horn(name, dunkel, mitte, hell, tiefe, verdeckt=True):
+def horn(name, dunkel, mitte, hell, tiefe, verdeckt=True, facetten=0.0, wolken=.4, licht=(.25, -.45, .85)):
+    """Krallen, Zähne und Hörner. facetten tönt jede ebene Fläche nach ihrer Neigung zu licht, wolken sind Flecken."""
     n = _netz(name)
     l = n.merkmal("laenge")
     c = n.mische(n.stufe(l, .0, .45), linear(dunkel), linear(mitte))
     c = n.mische(n.stufe(l, .5, 1.0, 0, .7), c, linear(hell))
-    c = n.mische(n.mal(n.stufe(n.rauschen(8, 5), .42, .7), .4), c, linear(dunkel))
+    c = n.mische(n.mal(n.stufe(n.rauschen(8, 5), .42, .7), wolken), c, linear(dunkel))
+    if facetten:
+        l_n = np.asarray(licht, float)/np.linalg.norm(licht)
+        an = n.vek("DOT_PRODUCT", n.normale, tuple(l_n.tolist()))
+        c = n.mische(n.mal(n.stufe(an, .25, .95), facetten), c, linear(hell))
+        c = n.mische(n.mal(n.stufe(an, .30, -.60), facetten), c, linear(dunkel))
     c = n.mische(n.mal(n.stufe(n.merkmal("kante"), .55, .95), .6), c, linear(hell))
     ao = n.verdeckung(10, nur_eigen=not verdeckt)
     c = n.mische(n.stufe(ao, .15, .8, .75, 0), c, linear(tiefe))
     return n.fertig(c, n.stufe(n.rauschen(6, 3), .3, .7, .42, .6), n.relief(n.rauschen(5, 4), .35), verdeckung=ao)
 
 
-def fleisch(name, dunkel, mitte, hell, mass=9):
+def fleisch(name, dunkel, mitte, hell, mass=9, wolken=.4):
     """Maulinnenraum und Zunge. Ohne Verdeckung durch das geschlossene Maul, sonst würde alles schwarz."""
     n = _netz(name)
     c = n.mische(n.stufe(n.rauschen(mass*2.2, 4), .3, .7), linear(dunkel), linear(mitte))
-    c = n.mische(n.mal(n.stufe(n.rauschen(mass*.6, 4), .5, .75), .4), c, linear(hell))
+    c = n.mische(n.mal(n.stufe(n.rauschen(mass*.6, 4), .5, .75), wolken), c, linear(hell))
     return n.fertig(c, n.stufe(n.rauschen(mass, 3), .3, .7, .35, .55), n.relief(n.rauschen(mass*.7, 4), .8))
 
 
-def auge(name, mitte, blick, quer, hoch, iris, unten, licht, rand, weiss, weite=1.0, schlitz=.125):
+def auge(name, mitte, blick, quer, hoch, iris, unten, licht, rand, weiss, weite=1.0, schlitz=.125,
+         glanzpunkt=(.22, .26)):
     """Iris mit Schlitzpupille, gerechnet aus der Richtung vom Augenmittelpunkt. Gilt für beide Augen.
 
     weite vergrößert die Iris, schlitz ist die halbe Breite der Pupille.
+    glanzpunkt: Lage des gemalten Lichts entlang quer und hoch. Tief genug setzen, sonst liegt es unter dem Lid.
+    quer und hoch werden senkrecht zu blick ausgerichtet, sonst bliebe die Pupille beim Drehen der Iris stehen.
     """
     n = _netz(name)
+    blick = np.asarray(blick, float)/np.linalg.norm(blick)
+    quer = np.asarray(quer, float)-blick*np.dot(quer, blick)
+    quer = quer/np.linalg.norm(quer)
+    hoch = np.cross(quer, blick)*np.sign(np.dot(np.cross(quer, blick), hoch))
+    blick, quer, hoch = (tuple(r.tolist()) for r in (blick, quer, hoch))
     teile = n.k("ShaderNodeSeparateXYZ", {0: n.ort}).outputs
     v = n.k("ShaderNodeCombineXYZ", {0: n.m("ABSOLUTE", teile[0]), 1: teile[1], 2: teile[2]}).outputs[0]
     v = n.vek("NORMALIZE", n.vek("SUBTRACT", v, tuple(mitte)))
@@ -278,7 +303,7 @@ def auge(name, mitte, blick, quer, hoch, iris, unten, licht, rand, weiss, weite=
     form = n.plus(n.m("POWER", n.m("ABSOLUTE", n.m("DIVIDE", b, schlitz)), 1.6), n.m("POWER", n.m("ABSOLUTE", n.m("DIVIDE", h, .52)), 1.6))
     pupille = n.mal(n.stufe(form, 1.15, .85), n.stufe(a, 0, .1))
     c = n.mische(pupille, c, linear((8, 14, 20)))
-    p = n.vek("LENGTH", n.vek("SUBTRACT", n.k("ShaderNodeCombineXYZ", {0: b, 1: h, 2: 0.0}).outputs[0], (.22, .26, 0)))
+    p = n.vek("LENGTH", n.vek("SUBTRACT", n.k("ShaderNodeCombineXYZ", {0: b, 1: h, 2: 0.0}).outputs[0], (*glanzpunkt, 0)))
     glanz = n.stufe(p, .10, .06)
     c = n.mische(glanz, c, linear(weiss))
     return n.fertig(c, .12, n.normale, n.vek("SCALE", n.mische(pupille, c, (0, 0, 0, 1)), skala=.35))
@@ -288,13 +313,15 @@ def gemischt(name, merkmal, a, b, fransen=.5):
     """Zwei Materialien weich über ein Punktmerkmal (0 bis 1) verbinden, zum Beispiel Rücken und Bauch.
 
     fransen: Unruhe der Grenze, 0 ergibt eine glatte Linie.
-    a und b sind Paare (Funktion, Argumente). Ein Wechsel je Fläche ergäbe eine gezackte Farbgrenze.
+    a und b sind Paare (Funktion, Argumente), auch gemischt selbst. Ein Wechsel je Fläche ergäbe eine gezackte
+    Farbgrenze.
     """
-    n = Netz(name)
+    n = _netz(name)
+    aussen = getattr(n, "roh", False)
     n.roh = True
     fa, ra, na, va = a[0](n, *a[1][0], **a[1][1])
     fb, rb, nb, vb = b[0](n, *b[1][0], **b[1][1])
-    n.roh = False
+    n.roh = aussen
     f = n.stufe(n.plus(n.merkmal(merkmal), n.mal(n.plus(n.rauschen(7, 3), -.5), fransen)), .42, .58)
 
     def zahl(x, y):

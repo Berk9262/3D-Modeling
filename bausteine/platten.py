@@ -25,9 +25,10 @@ class Sammler:
     def __init__(self):
         self.punkte, self.flaechen, self.uv = [], [], []
         self.kante, self.laenge, self.teil, self.anker = [], [], [], []
-        self.scharf = []
+        self.scharf, self.wurzel = [], []
 
-    def dazu(self, punkte, flaechen, uv, kante, laenge, anker, scharf=False):
+    def dazu(self, punkte, flaechen, uv, kante, laenge, anker, scharf=False, wurzel=None):
+        """wurzel: Anzahl der ersten Punkte, die im Träger stecken sollen. Ohne Angabe alle mit laenge 0."""
         n0, teil = len(self.punkte), len(self.anker)
         self.punkte.extend(np.asarray(punkte, float).tolist())
         for f in flaechen:
@@ -36,13 +37,15 @@ class Sammler:
             self.scharf.append(scharf)
         self.kante.extend(kante)
         self.laenge.extend(laenge)
+        self.wurzel.extend([bool(l < .01) for l in laenge] if wurzel is None else [i < wurzel for i in range(len(punkte))])
         self.teil.extend([teil]*len(punkte))
         self.anker.append(tuple(np.asarray(anker, float)))
         return teil
 
     def objekt(self, name, winkel=24):
         """winkel: ab diesem Knick bleibt eine Kante hart. Weiche Platten sehen aus wie Kissen."""
-        import bpy
+        if not self.anker:
+            raise ValueError(f"{name}: Kein Teil gesammelt. Vielleicht sind alle Platten durch hoechstrest entfallen.")
         from .form import objekt
         obj = objekt(name, self.punkte, self.flaechen)
         m = obj.data
@@ -51,7 +54,7 @@ class Sammler:
         uv = m.uv_layers.new(name="UVMap")
         uv.data.foreach_set("uv", [k for f in self.uv for p in f for k in p])
         for feld, art, werte in (("kante", "FLOAT", self.kante), ("laenge", "FLOAT", self.laenge),
-                                 ("teil", "INT", self.teil)):
+                                 ("teil", "INT", self.teil), ("wurzel", "BOOLEAN", self.wurzel)):
             m.attributes.new(feld, art, "POINT").data.foreach_set("value", werte)
         m.polygons.foreach_set("use_smooth", [not s for s in self.scharf])
         m.set_sharp_from_angle(angle=math.radians(winkel))
@@ -106,24 +109,64 @@ def auf_bogen(punkte, bogen, stellen):
     return np.stack([np.interp(stellen, bogen, punkte[:, i]) for i in range(3)], -1)
 
 
+def _hoehen(form, ebene, n0, weite, stufen=40):
+    """Höhe der Form über den Punkten ebene entlang n0, von außen gemessen. Verfehlte Strahlen ergeben NaN.
+
+    Der Strahl startet ein Viertel von weite über der Ebene. Steckt er dort schon in der Form, zählt ihr Austritt
+    nach oben. So gilt ein Wulst in voller Höhe, ein frei darüber hängender Arm dagegen nicht.
+    """
+    schritt = weite/stufen
+    t = np.arange(-stufen//2, 2*stufen)*schritt
+    start = stufen//2+stufen//4
+    innen = form(*(ebene[:, None]+np.outer(t, n0)).reshape(-1, 3).T).reshape(len(ebene), len(t)) < 0
+    hinauf = np.cumprod(innen[:, start:], axis=1).sum(1)
+    hinab = np.argmax(innen[:, start::-1], axis=1)
+    a = t[np.where(hinauf > 0, start+hinauf-1, start-hinab)]
+    b = a+schritt
+    for _ in range(9):
+        m = (a+b)/2
+        drin = form(*(ebene+np.outer(m, n0)).T) < 0
+        a, b = np.where(drin, m, a), np.where(drin, b, m)
+    return np.where(innen[:, start::-1].any(1), a, np.nan)
+
+
 def auflage(form, punkt, s0, t0, n0, x, y, heben=0.0):
     """Glatte Auflage zweiten Grades unter einer Platte.
 
     Gibt Höhe und Normale an den Stellen (x, y) und die mittlere Abweichung zur echten Form zurück. Direkt
     aufgelegte Platten knittern, wo die Form knickt, zum Beispiel zwischen Bein und Bauch.
+    Gemessen wird von außen entlang n0, an den Stellen selbst und verkleinert bis zu ihrer Mitte.
     heben (0 bis 1) hebt die Auflage auf die höchsten Stellen der Form, sonst versinkt sie in einem Wulst.
+    Ein Horn, Stachel oder Bein ragt hindurch und hebt sie nicht. Beim Heben zählt dazu alles, was höher ist als gut
+    die halbe Platte. Bedeckt es mehr als etwa ein Fünftel der Platte, kippt sie: dann hoechstrest setzen, damit sie
+    dort entfällt.
     """
-    o = np.asarray(punkt, float)
-    fuss = auf_flaeche(form, o+np.outer(x, s0)+np.outer(y, t0), 4)
+    o, x, y = np.asarray(punkt, float), np.asarray(x, float), np.asarray(y, float)
+    weite = max(np.ptp(x), np.ptp(y))
+    a, b = (np.concatenate([v.mean()+(v-v.mean())*s for s in (1, .7, .35)]+[[v.mean()]]) for v in (x, y))
+    ebene = o+np.outer(a, s0)+np.outer(b, t0)
+    feld = lambda p, q: np.stack([np.ones_like(p), p, q, p*p, p*q, q*q], 1)
+    eigen = feld(a, b)
+    h = _hoehen(form, ebene, n0, weite)
+    fuss, daneben = ebene+h[:, None]*n0, np.isnan(h)
+    if daneben.any():  # Übersteht die Platte die Form, zählt deren nächste Stelle.
+        fuss[daneben] = auf_flaeche(form, ebene[daneben], 4)
     d = fuss-o
     a, b, h = d @ s0, d @ t0, d @ n0
-    w = np.clip((gradient(form, fuss) @ n0-.25)/.5, .02, 1)
-    feld = lambda p, q: np.stack([np.ones_like(p), p, q, p*p, p*q, q*q], 1)
+    flach = gradient(form, fuss) @ n0
+    hoch = ~daneben & (h > weite/3)  # zählt für rest voll, kippt die Auflage aber kaum
+    w = np.where(hoch, .1, np.clip((flach-.25)/.5, .02, 1))
     m = feld(a, b)
-    k = np.linalg.lstsq(m*w[:, None], h*w, rcond=None)[0]
-    rest = np.clip(h-m @ k, -30, 30)
+    k = np.linalg.lstsq(m*w[:, None], np.minimum(h, weite/3)*w, rcond=None)[0]
+    rest = np.clip(h-m @ k, -weite, weite)
     nor = np.outer(-(k[1]+2*k[3]*x+k[4]*y), s0)+np.outer(-(k[2]+k[4]*x+2*k[5]*y), t0)+n0
-    k[0] += heben*max(0.0, float(np.max(rest*(w > .3))))
+    horn = ~daneben & (h > .55*weite)  # kein Wulst mehr, auch seine steile Flanke hebt nicht
+    abstand = np.hypot(np.subtract.outer(a, a[horn]), np.subtract.outer(b, b[horn])).min(1, initial=np.inf)
+    liegt = ebene+np.outer(eigen @ k, n0)  # Punkte der Auflage selbst, vor dem Heben
+    k[0] += heben*np.max(rest[~daneben & (flach > .4) & (abstand > weite/4)], initial=0)
+    rest *= np.where(daneben | hoch, 1, np.clip(flach, 0, 1))  # an steilen Stellen quer zur Form gemessen
+    if daneben.any():  # Neben der Form zählt, wie weit die Auflage dort von ihr absteht.
+        rest[daneben] = form(*liegt[daneben].T)
     return feld(x, y) @ k, nor/np.linalg.norm(nor, axis=1, keepdims=True), float(np.sqrt(np.mean(rest**2)))
 
 
@@ -134,6 +177,8 @@ def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD,
     Die Platte folgt der Krümmung der Form. dicke ist die Höhe an der freien Kante.
     glatt: auf einer geglätteten Auflage statt direkt auf der Form, siehe auflage(). Verhindert Knittern.
     hoechstrest: weicht die Form stärker von dieser Auflage ab, entfällt die Platte und es kommt None zurück.
+    Höcker, die schmaler sind als etwa ein Drittel der Platte, fallen dabei nicht sicher auf.
+    hoechstrest und heben brauchen die Auflage und schalten glatt deshalb ein.
     """
     rng = zufall or np.random.default_rng(0)
     n0 = gradient(form, np.asarray(punkt, float).reshape(1, 3))[0]
@@ -151,8 +196,10 @@ def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD,
 
     innen = 1-2.2*flanke/min(breite, laenge)
     ringe = [(ring(1.0), None), (ring(1.0), -flanke*.75), (ring(innen), 0), (ring(.50), 0)]
+    glatt = glatt or hoechstrest is not None or heben > 0
     if glatt:
-        alle = np.concatenate([q for q, _ in ringe])
+        rand = ringe[0][0]
+        alle = np.concatenate([q for q, _ in ringe]+[(rand+np.roll(rand, -1, 0))/2])  # auch zwischen den Ecken messen
         hoehen, normalen, rest = auflage(form, punkt, s0, t0, n0, alle[:, 0], alle[:, 1]-wurzel*laenge, heben)
         if hoechstrest is not None and rest > hoechstrest:
             return None
@@ -171,8 +218,8 @@ def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD,
         nor /= np.linalg.norm(nor, axis=1, keepdims=True)
         frei = np.clip(b/.95, 0, 1)
         hoehe = dicke*(-.75+1.75*frei)*anstellen
-        if dh is None:
-            h = np.full(k, -dicke*.9)
+        if dh is None:  # Unterrand, auch an der tief sitzenden Wurzel unter dem Rand der Fase
+            h = np.minimum(-dicke*.9, hoehe-flanke*.75-dicke*.1)
         else:
             h = hoehe+dh+(woelbung*dicke*(1 if nr == 3 else 0))
         punkte.append(fuss+nor*h[:, None])
@@ -198,12 +245,36 @@ def platte(sammler, form, punkt, richtung, breite, laenge, dicke, umriss=SCHILD,
                         np.concatenate(laeng+[[.5]]).tolist(), punkt)
 
 
+def _rahmen(linie, tang):
+    """Richtungen nach oben und außen quer zu jeder Stelle einer Linie, unabhängig von ihrer Laufrichtung.
+
+    Steht die Linie irgendwo steil, ist oben dort unbestimmt. Dann wird es von der höchsten flachen Stelle aus
+    mitgeführt, sonst spränge es beim Zurückbiegen auf die andere Seite.
+    """
+    e = tang/np.linalg.norm(tang, axis=1, keepdims=True)
+    hoch = np.array([0, -1e-6, 1.0])  # der Hauch nach vorn entscheidet bei durchweg senkrechten Linien
+    oben = hoch-(e @ hoch)[:, None]*e
+    flach = np.linalg.norm(oben, axis=1)
+    oben /= flach[:, None]
+    if flach.min() < .3:
+        start = int(np.argmax(np.where(flach > .9*flach.max(), linie[:, 2], -np.inf)))
+        for i in [*range(start+1, len(e)), *range(start-1, -1, -1)]:
+            v = oben[i-1 if i > start else i+1]
+            oben[i] = norm(v-(v @ e[i])*e[i])
+    aussen = np.cross(e, oben)
+    # Außen zeigt von der Mittelebene weg, bei quer laufenden Linien nach vorn.
+    weg = np.array([-1 if linie[:, 0].mean() < -1e-6 else 1, -1e-3, 0])
+    return oben, aussen if aussen.mean(0) @ weg > 0 else -aussen
+
+
 def schale(sammler, linie, radien, von, bis, winkel, abstand, zacke=0.0, zufall=None, reihen=5, spalten=6, tiefe=2.5,
            seiten=(1, -1)):
     """Plattenstück, das eine gebogene Linie wie ein Dachziegel umgreift, zum Beispiel über Braue oder Finger.
 
     linie/radien beschreiben den Wulst wie bei form.kette. von und bis sind Weglängen auf der Linie, winkel die
-    Grenzen quer dazu in Grad (0 = oben, positiv = außen). abstand ist (an der Wurzel, an der freien Kante).
+    Grenzen quer dazu in Grad (0 = oben, positiv = außen, von der Mittelebene weg). Biegt die Linie nach unten,
+    läuft oben mit und bleibt beim Finger dessen Rücken. Steht sie ganz senkrecht, ist oben vorn.
+    abstand ist (an der Wurzel, an der freien Kante).
     Eine gerade Platte passt auf eine räumlich gekrümmte Linie nie: Sie steckt fest oder steht ab.
     """
     from .form import weich_interp
@@ -213,6 +284,7 @@ def schale(sammler, linie, radien, von, bis, winkel, abstand, zacke=0.0, zufall=
     w = np.linspace(0, weg[-1], 60)
     fein = np.stack([weich_interp(w, weg, p[:, i]) for i in range(3)], 1)
     tang = np.gradient(fein, w, axis=0)
+    auf, aussen = _rahmen(fein, tang)
 
     def an(feld, u):
         return np.array([np.interp(u, w, feld[:, i]) for i in range(3)])
@@ -223,10 +295,9 @@ def schale(sammler, linie, radien, von, bis, winkel, abstand, zacke=0.0, zufall=
         for j, f in enumerate(phi):
             q = 2*j/(n-1)-1
             u = von+(bis-von+zacke*(1-1.6*abs(q-.15)))*t
-            c, e = an(fein, u), norm(an(tang, u))
-            v = norm(np.cross(e, (0, 0, 1.0)))
+            c = an(fein, u)
             f = f*(.8+.2*min(1, 3*t))
-            r = math.cos(f)*np.cross(v, e)+math.sin(f)*v
+            r = norm(math.cos(f)*an(auf, u)+math.sin(f)*an(aussen, u))
             wulst = float(np.interp(u, weg, radien))
             mitten = 0 < i < m-1 and 0 < j < n-1
             oben.append(c+r*(wulst+abstand[0]+(abstand[1]-abstand[0])*t**.8+.4*stoer[i, j]*mitten))
@@ -236,13 +307,15 @@ def schale(sammler, linie, radien, von, bis, winkel, abstand, zacke=0.0, zufall=
     k = len(rand)
     punkte = np.vstack([oben, innen[rand]])
     fl = [(i*n+j, i*n+j+1, (i+1)*n+j+1, (i+1)*n+j) for i in range(m-1) for j in range(n-1)]
-    a, b, c = (punkte[i] for i in fl[len(fl)//2][:3])
+    mitte = fl[len(fl)//2]
+    a, b, c = (punkte[i] for i in mitte[:3])
     fl += [(rand[i], m*n+i, m*n+(i+1) % k, rand[(i+1) % k]) for i in range(k)]
-    if np.dot(np.cross(b-a, c-a), a-innen.mean(0)) < 0:
+    gewendet = np.dot(np.cross(b-a, c-a), a-innen[mitte[0]]) < 0
+    if gewendet:
         fl = [f[::-1] for f in fl]
     gross = float(np.mean(radien))+abstand[1]
     laenge = np.repeat(np.linspace(0, 1, m), n)
-    netz = np.stack([np.tile(phi*gross, m), laenge*(bis-von)], 1)
+    netz = np.stack([np.tile(phi*gross*(-1 if gewendet else 1), m), laenge*(bis-von)], 1)
     aus = netz[rand]-netz.mean(0)
     aus = aus/np.linalg.norm(aus, axis=1, keepdims=True)*np.linalg.norm(oben[rand]-innen[rand], axis=1)[:, None]
     uv = np.vstack([netz, netz[rand]+aus])
@@ -254,54 +327,92 @@ def schale(sammler, linie, radien, von, bis, winkel, abstand, zacke=0.0, zufall=
         sammler.dazu(punkte*g, fl if s > 0 else [f[::-1] for f in fl], uv, kante.tolist(), laeng, oben.mean(0)*g)
 
 
+def _merkmal(objekt, name):
+    m = objekt.data.attributes.get(name)
+    if m is None:
+        raise ValueError(f"{objekt.name}: Merkmal \"{name}\" fehlt. Erwartet wird ein Objekt aus Sammler.objekt.")
+    w = np.empty(len(m.data), np.float32)
+    m.data.foreach_get("value", w)
+    return w
+
+
 def selbst_durchdrungen(objekt):
     """Nummern der Teile, deren Flächen sich gegenseitig schneiden. Ziel ist eine leere Liste.
 
-    Solche Teile reißen in der UV und beim Bewegen zuerst auf.
+    Solche Teile reißen in der UV und beim Bewegen zuerst auf. Nachbarn mit gemeinsamer Kante zählen nicht, auch
+    wenn sie flach aufeinanderklappen.
     """
     from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import intersect_ray_tri
     m = objekt.data
-    teil = np.empty(len(m.vertices), np.int32)
-    m.attributes["teil"].data.foreach_get("value", teil)
-    orte, gruppen = [tuple(v.co) for v in m.vertices], {}
+    teil = _merkmal(objekt, "teil")
+    orte, gruppen = [v.co.copy() for v in m.vertices], {}
     for f in m.polygons:
         v = tuple(f.vertices)
         gruppen.setdefault(int(teil[v[0]]), []).extend((v[0], v[i], v[i+1]) for i in range(1, len(v)-1))
+
+    def schnitt(f, g):
+        gemeinsam = set(f) & set(g)
+        if len(gemeinsam) != 1:
+            return not gemeinsam
+        # Vom gemeinsamen Punkt aus läuft ein Schnitt immer durch die Gegenkante eines der beiden Dreiecke.
+        for x, y in ((f, g), (g, f)):
+            a, b = (orte[i] for i in x if i not in gemeinsam)
+            ort = intersect_ray_tri(*(orte[i] for i in y), b-a, a)
+            if ort and 0 < (ort-a).dot(b-a) < (b-a).length_squared:
+                return True
+        return False
     aus = []
     for nr, dreiecke in gruppen.items():
         baum = BVHTree.FromPolygons(orte, dreiecke, epsilon=0)
-        if any(i < j and not set(dreiecke[i]) & set(dreiecke[j]) for i, j in baum.overlap(baum)):
+        if any(i < j and schnitt(dreiecke[i], dreiecke[j]) for i, j in baum.overlap(baum)):
             aus.append(nr)
     return aus
+
+
+def _umlaufzahl(p, dreiecke):
+    """Wie viele geschlossene Hüllen den Punkt umschließen, aus der Summe der Raumwinkel. dreiecke: (Ecke, Achse, Nr.)."""
+    a, b, c = dreiecke-np.reshape(p, (3, 1))
+    skalar = lambda u, v: u[0]*v[0]+u[1]*v[1]+u[2]*v[2]
+    la, lb, lc = (np.sqrt(skalar(v, v)) for v in (a, b, c))
+    unten = la*lb*lc+skalar(a, b)*lc+skalar(b, c)*la+skalar(c, a)*lb
+    return np.arctan2(skalar(a, np.cross(b, c, axis=0)), unten).sum()/(2*math.pi)
 
 
 def freie_wurzeln(objekt, traeger):
     """Teile, deren Wurzelrand nicht ganz im Netz traeger steckt, als {Nummer: größter Abstand}. Ziel ist leer.
 
-    Findet Zähne und Krallen, die beim Öffnen des Mauls frei schweben. Beide Netze in derselben Ruhelage, traeger
-    geschlossen.
+    Findet Zähne, Krallen und Kristalle, die frei schweben, zum Beispiel beim Öffnen des Mauls. Beide Netze in
+    derselben Ruhelage, gemessen in Weltkoordinaten ohne Modifier. traeger muss geschlossen sein, darf aber aus
+    mehreren Körpern bestehen, die sich überlappen.
     """
-    from mathutils import Vector
+    import bmesh
+    import bpy
     from mathutils.bvhtree import BVHTree
-    m = traeger.data
-    baum = BVHTree.FromPolygons([v.co for v in m.vertices], [tuple(f.vertices) for f in m.polygons])
-    richtung = Vector((.137, .211, .968)).normalized()
-
-    def innen(p):
-        zahl = 0
-        while True:
-            ort = baum.ray_cast(p, richtung)[0]
-            if ort is None:
-                return zahl % 2 == 1
-            zahl, p = zahl+1, ort+richtung*1e-3
-    n = len(objekt.data.vertices)
-    teil, laenge = np.empty(n, np.int32), np.empty(n, np.float32)
-    objekt.data.attributes["teil"].data.foreach_get("value", teil)
-    objekt.data.attributes["laenge"].data.foreach_get("value", laenge)
+    bpy.context.view_layer.update()
+    teil = _merkmal(objekt, "teil")
+    if "wurzel" in objekt.data.attributes:
+        wurzel = _merkmal(objekt, "wurzel") > .5
+    else:  # Objekt aus einer älteren Datei
+        wurzel = _merkmal(objekt, "laenge") < .01
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(traeger.data)
+        bm.transform(traeger.matrix_world)
+        offen = sum(len(e.link_faces) % 2 for e in bm.edges)
+        if offen or not bm.faces:
+            raise ValueError(f"{traeger.name}: Der Träger ist {f'an {offen} Kanten offen' if offen else 'leer'}. "
+                             "Innen und Außen gibt es nur bei einem geschlossenen Netz.")
+        if not all(e.is_contiguous for e in bm.edges):
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        dreiecke = np.array([[k.vert.co for k in d] for d in bm.calc_loop_triangles()]).transpose(1, 2, 0).copy()
+        baum = BVHTree.FromBMesh(bm)
+    finally:
+        bm.free()
     aus = {}
-    for i in np.nonzero(laenge < .01)[0]:
-        p = objekt.data.vertices[int(i)].co
-        if not innen(p):
+    for i in np.nonzero(wurzel)[0]:
+        p = objekt.matrix_world @ objekt.data.vertices[int(i)].co
+        if abs(_umlaufzahl(p, dreiecke)) < .5:
             aus[int(teil[i])] = max(aus.get(int(teil[i]), 0.0), baum.find_nearest(p)[3])
     return aus
 
@@ -447,4 +558,4 @@ def kristall(sammler, fuss_vorn, fuss_hinten, schnitte, spitze, zufall=None, str
         x = q[:, 0].max()+2
         uv[f] = [tuple(t) for t in q]
     hoch = (p-a)@auf
-    return sammler.dazu(p, fl, uv, [0.0]*len(p), np.clip(hoch/max(spitze[1], 1e-6), 0, 1).tolist(), (a+b)/2, scharf=True)
+    return sammler.dazu(p, fl, uv, [0.0]*len(p), np.clip(hoch/max(spitze[1], 1e-6), 0, 1).tolist(), (a+b)/2, scharf=True, wurzel=6)

@@ -122,7 +122,7 @@ def verbinden(objekte, ruestung, name, skala=1.0):
     for o in objekte:
         c = punkte(o)*skala
         o.data.vertices.foreach_set("co", c.ravel())
-        for a in [a.name for a in o.data.attributes if a.name in ("kante", "laenge", "teil", "maske", "region")]:
+        for a in [a.name for a in o.data.attributes if a.name in ("kante", "laenge", "teil", "wurzel", "maske", "region")]:
             o.data.attributes.remove(o.data.attributes[a])
     bpy.ops.object.select_all(action="DESELECT")
     for o in objekte:

@@ -54,6 +54,11 @@ class Auge:
             w = [(p-e) @ n for e, n in ebenen]+[np.linalg.norm(p, axis=1)-weite*r]
             return -F._wmin(F._wmin(-w[0], -w[1], .22*r), -w[2], .22*r)
         start = np.array([-.15*r, -.12*r])
+        if g(start[None])[0] > -.1*r:  # fast geschlossene Lider: von der weitesten Stelle der Öffnung aus suchen
+            gitter = np.stack(np.meshgrid(*[np.linspace(-r, r, 81)]*2), -1).reshape(-1, 2)
+            start = gitter[np.argmin(g(gitter))]
+            if g(start[None])[0] >= 0:
+                raise ValueError("Die Lider lassen keine Öffnung. offen_oben oder offen_unten vergrößern.")
         w = np.linspace(0, 2*np.pi, 360, endpoint=False)
         d = np.stack([np.cos(w), np.sin(w)], 1)
         a, b = np.zeros(360), np.full(360, 1.3*r)
@@ -62,6 +67,8 @@ class Auge:
             drin = g(start+d*m[:, None]) < 0
             a, b = np.where(drin, m, a), np.where(drin, b, m)
         rand = start+d*a[:, None]
+        v = rand-[-.15*r, -.12*r]  # Punkt 0 liegt möglichst in derselben Richtung, sonst wandert die UV-Naht. Schmale Schlitze verschieben ihn.
+        rand = np.roll(rand, -np.argmin(np.abs(np.arctan2(v[:, 1], v[:, 0]))), axis=0)
         bogen = np.concatenate([[0], np.cumsum(np.linalg.norm(np.roll(rand, -1, 0)-rand, axis=1))])
         zu = np.vstack([rand, rand[:1]])
         stellen = np.linspace(0, bogen[-1], anzahl, endpoint=False)
