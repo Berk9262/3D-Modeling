@@ -275,6 +275,37 @@ def selbst_durchdrungen(objekt):
     return aus
 
 
+def freie_wurzeln(objekt, traeger):
+    """Teile, deren Wurzelrand nicht ganz im Netz traeger steckt, als {Nummer: größter Abstand}. Ziel ist leer.
+
+    Findet Zähne und Krallen, die beim Öffnen des Mauls frei schweben. Beide Netze in derselben Ruhelage, traeger
+    geschlossen.
+    """
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    m = traeger.data
+    baum = BVHTree.FromPolygons([v.co for v in m.vertices], [tuple(f.vertices) for f in m.polygons])
+    richtung = Vector((.137, .211, .968)).normalized()
+
+    def innen(p):
+        zahl = 0
+        while True:
+            ort = baum.ray_cast(p, richtung)[0]
+            if ort is None:
+                return zahl % 2 == 1
+            zahl, p = zahl+1, ort+richtung*1e-3
+    n = len(objekt.data.vertices)
+    teil, laenge = np.empty(n, np.int32), np.empty(n, np.float32)
+    objekt.data.attributes["teil"].data.foreach_get("value", teil)
+    objekt.data.attributes["laenge"].data.foreach_get("value", laenge)
+    aus = {}
+    for i in np.nonzero(laenge < .01)[0]:
+        p = objekt.data.vertices[int(i)].co
+        if not innen(p):
+            aus[int(teil[i])] = max(aus.get(int(teil[i]), 0.0), baum.find_nearest(p)[3])
+    return aus
+
+
 def band(sammler, form, linien, dicke, rand=0.12):
     """Quer liegendes Bauchband. linien: Punktreihen von der Wurzel zur freien Kante, alle gleich lang."""
     reihen = [auf_flaeche(form, l, 6) for l in linien]

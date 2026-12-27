@@ -41,6 +41,7 @@ Das Beispiel baut eine kleine Echse und speichert `figur.glb`, `figur.blend`, di
 - Platten mit `glatt=True` setzen. Direkt aufgelegt knittern sie, wo Bein und Bauch zusammentreffen. `hoechstrest` lässt sie dort ganz weg.
 - Brauen und andere gebogene Wülste mit `schale` belegen. Eine gerade Platte steckt dort fest oder steht ab.
 - `selbst_durchdrungen` nennt Teile, die sich selbst schneiden. Ziel ist eine leere Liste.
+- Zahnwurzeln in eine Zahnfleischleiste setzen und mit `freie_wurzeln` prüfen. Schwebende Zähne fallen erst bei offenem Maul auf.
 - Das Kopfnetz schneidet den Augapfel gezackt an. `lidringe` legt einen sauberen Rand darüber, die Lider des Kopfs dafür etwas weiter öffnen.
 - Eingemalte Fugen auf dunkler Haut mit kleiner `fugen_kraft` anlegen. Kräftige Linien sehen aus wie ein aufgemaltes Gitter.
 - Nach `form.netz` steht die Zahl umgeklappter Flächen in `obj["falten"]`. Ziel ist 0.

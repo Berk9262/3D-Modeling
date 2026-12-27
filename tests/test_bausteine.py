@@ -147,6 +147,18 @@ class Backrand(unittest.TestCase):
         s.dazu([(x+5, y, z) for x, y, z in kreuz], [(0, 1, 2), (3, 4, 5)], [q[:2] for q in kreuz], [0]*6, [0]*6, (5, 0, 0))
         self.assertEqual(P.selbst_durchdrungen(s.objekt("Pruefteile")), [1])
 
+    def test_schwebender_zahn_wird_erkannt(self):
+        import bpy
+        from bausteine import platten as P
+        bpy.ops.mesh.primitive_cube_add(size=20)
+        kiefer = bpy.context.object
+        s = P.Sammler()
+        for x, fuss in ((-5, 6), (5, 13)):
+            P.horn(s, [(x, 0, fuss), (x, 0, fuss+6), (x, 0, fuss+10)], [4, 3], [4, 3], auf=(0, -1, 0))
+        frei = P.freie_wurzeln(s.objekt("Pruefzaehne"), kiefer)
+        self.assertEqual(list(frei), [1])
+        self.assertAlmostEqual(frei[1], 3, places=4)
+
     def test_nachbarinsel_wird_nicht_ueberschrieben(self):
         import bpy
         import numpy as np
