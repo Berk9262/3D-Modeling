@@ -702,6 +702,18 @@ class Durchdringung(unittest.TestCase):
         self.clip(.6)  # Hand und Arm überlappen schon in Ruhe und bewegen sich zusammen.
         self.assertEqual(D.in_bewegung(self.r, self.o), [])
 
+    def test_gelenke_nur_auf_wunsch(self):
+        from bausteine import bewegung as B
+        from bausteine import durchdringung as D
+
+        def pose(t, f):  # Die Hand rutscht schräg in ihren eigenen Arm.
+            f.versatz["hand.L"] = (.2*min(t/.5, 1), 0, -.2*min(t/.5, 1))
+        B.schreiben(self.r, "Stauchen", 20, pose, 30)
+        self.assertEqual(D.in_bewegung(self.r, self.o), [])
+        f = D.in_bewegung(self.r, self.o, gelenke=True)
+        self.assertIn(("hand.L", "arm.L"), {(x["teil"], x["steckt_in"]) for x in f})
+        self.assertGreater(f[0]["tiefe"], .03)
+
     def test_clip_setzt_die_bildrate(self):
         import bpy
         bpy.context.scene.render.fps = 24

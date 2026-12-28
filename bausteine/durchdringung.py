@@ -99,19 +99,22 @@ def _tiefen(objekt, stuecke, paare):
     return aus
 
 
-def in_bewegung(ruestung, objekt, clips=None, schritt=1, grenze=.004, ausser=()):
+def in_bewegung(ruestung, objekt, clips=None, schritt=1, grenze=.004, ausser=(), gelenke=False):
     """Tiefe je Clip und Paar, zusätzlich zu dem, was schon in Ruhe ineinander steckt. Größte zuerst.
 
     Direkt verbundene starre Teile wie Ober- und Unterarm zählen nicht, ein Gelenk steckt immer etwas ineinander.
     Weich gebundene Teile zählen, ihre Gelenke bei Bedarf über ausser ausnehmen. ausser: Paare von Namensanfängen,
     die egal sind, zum Beispiel [("flamme", "flamme")]. grenze in Metern.
+
+    gelenke=True misst auch direkt verbundene starre Teile. Vor der Abnahme einmal so laufen lassen und die
+    Gelenke ansehen: Ohne den Schalter sagt das Ergebnis nichts über Knie, Ellbogen und Knöchel.
     """
     stuecke = teile(objekt)
     eltern = {b.name: b.parent.name if b.parent else None for b in ruestung.data.bones}
 
     def egal(a, b):
         weich = len(stuecke[a]["knochen"]) > 1 or len(stuecke[b]["knochen"]) > 1
-        if not weich and (eltern.get(a) == b or eltern.get(b) == a):
+        if not gelenke and not weich and (eltern.get(a) == b or eltern.get(b) == a):
             return True
         return any((a.startswith(x) and b.startswith(y)) or (a.startswith(y) and b.startswith(x)) for x, y in ausser)
     paare = [(a, b) for a in stuecke for b in stuecke if a != b and not egal(a, b)]

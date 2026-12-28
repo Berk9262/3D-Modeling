@@ -28,7 +28,7 @@ Das Beispiel baut eine kleine Echse und speichert `figur.glb`, `figur.blend`, di
 3. **Graubild.** Lege die Umrisslinie über das Blatt, bevor Teile dazukommen. Weicht sie ab, ändere die Messreihe und nicht das fertige Netz.
 4. **Teile.** Platten liegen auf der Form und folgen ihrer Krümmung. Von hinten nach vorn überlappen lassen.
 5. **UV und Material.** Erst abwickeln, dann `verzerrung` ansehen. Der Median soll unter 1,2 liegen, `gespiegelt` und `ueberlappung` sollen 0 sein. Eine Insel, die auf sich selbst liegt, zeigt sich sonst erst im gebackenen Bild als dunkle Krümel. Sie braucht eine Naht mehr. Farben mit `tools/material_quality.py palette` vom Blatt messen.
-6. **Rig und Bewegung.** Knochen an die gemessenen Gelenke setzen. `schreiben` meldet die Reichweite jedes Beins. Ab 1,0 ist das Bein überstreckt und der Fuß hebt ab. Danach `durchdringung.in_bewegung` über alle Clips laufen lassen und die Bilder mit den größten Tiefen ansehen.
+6. **Rig und Bewegung.** Knochen an die gemessenen Gelenke setzen. `schreiben` meldet die Reichweite jedes Beins. Ab 1,0 ist das Bein überstreckt und der Fuß hebt ab. Danach `durchdringung.in_bewegung` über alle Clips laufen lassen und die Bilder mit den größten Tiefen ansehen. Direkt verbundene Teile fehlen darin. Knie, Ellbogen und Knöchel deshalb einmal mit `gelenke=True` messen.
 7. **Prüfen.** Zum Schluss die GLB mit [figur_pruefung.py](../docs/figurpruefung.md) messen.
 
 ## Regeln aus der Praxis
