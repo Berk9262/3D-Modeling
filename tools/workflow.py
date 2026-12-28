@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import pipeline
+import pipeline_v2
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "Berk9262/3D-Modeling"
@@ -108,6 +109,7 @@ def main():
     sub = cli.add_subparsers(dest="action", required=True)
     sub.add_parser("check")
     pipeline.register(sub.add_parser("pipeline", help="Lokale Blender- und Mesh-Werkzeuge"), STAGES)
+    pipeline_v2.register(sub.add_parser("v2", help="Pipeline 2.0 Qualitätsgates und Planung"))
     sheet = sub.add_parser("sheet", help="Eine kopierbare Bildvorlage mit ihren benötigten Referenzen anzeigen")
     sheet.add_argument("nummer", choices=("01", "02", "03"))
     sheet.add_argument("--reihe", choices=SHEETS, default="figur")
@@ -123,6 +125,8 @@ def main():
         if name == "share":
             cmd.add_argument("--submit", action="store_true", help="Diesen Beitrag öffentlich als Issue senden")
     args = cli.parse_args()
+    if args.action == "v2":
+        return pipeline_v2.run(args)
     if args.action == "pipeline":
         return pipeline.run(args)
     if args.action == "sheet":
@@ -182,6 +186,6 @@ def sharing_enabled(pref):
 
 if __name__ == "__main__":
     try:
-        main()
-    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        sys.exit(main())
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
         sys.exit(str(error))

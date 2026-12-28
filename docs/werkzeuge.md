@@ -13,7 +13,7 @@ python tools/workflow.py pipeline plan
 python tools/workflow.py prompt --stage rig
 ```
 
-Der Plan läuft offline. Kein Schritt installiert etwas, startet einen Server, sendet einen Beitrag oder rendert. Verwende vertrauenswürdige lokale Programme und eigene Daten. Beispiele verwenden einen vorhandenen Arbeitsordner `.local`. Befülle den [Aufgabenvertrag](aufgabenvertrag.md) vor Beginn. Rohversuche dürfen den freigegebenen Charakter nicht überschreiben. Dokumentiere bei jeder Stufe Ausgangsstand, tatsächlichen Befund, Verbesserung und Gegenprüfung. Zeige Zwischenergebnisse als Kontur, Messwerte oder Drahtgitter. Die Schlussbilder folgen erst nach der Abnahme.
+Der Plan läuft offline. Kein Schritt installiert etwas, startet einen Server, sendet einen Beitrag oder rendert. Verwende vertrauenswürdige lokale Programme und eigene Daten. Beispiele verwenden einen vorhandenen Arbeitsordner `.local`. Befülle den [Aufgabenvertrag](aufgabenvertrag.md) vor Beginn. Rohversuche dürfen den freigegebenen Charakter nicht überschreiben. Dokumentiere bei jeder Stufe Ausgangsstand, tatsächlichen Befund, Verbesserung und Gegenprüfung. Zeige Zwischenergebnisse als graues Solid-Bild neben dem Blatt, dazu Kontur, Messwerte oder Drahtgitter. Das erledigt [`tools/solid_views.py`](werkzeugrunde.md#form-ansehen-und-abnehmen). Bilder mit Licht und fertigen Materialien folgen erst nach der Abnahme.
 
 ## 1. Offene Szene lesen
 
@@ -83,6 +83,34 @@ python tools/jolt.py check .local/Spiel .local/jolt.json
 ```
 
 Nutze für die erste Prüfung die unkomprimierte Standarddatei. Prüfe eine zur Auslieferung bestimmte Zweitfassung mit eigenem Bericht. `init` richtet Jolt Physics für neue Projekte ein. `check` startet Godot im vertrauenswürdigen Zielprojekt. Der [Leitfaden für Godot](godot-pruefung.md) erklärt den Laufzeittest und die Spielszene mit GDScript.
+
+## Mehr aus Blender Agent Skills holen
+
+Der Ordner aus Abschnitt 4 kann mehr als den Exporttest. [Blender Agent Skills](https://github.com/EL4CTEO/blender-skills/tree/ab56338e2c785a959d99fbaf31424e3dbae301fd) steht unter MIT-Lizenz und läuft ohne Blender-Fenster. Arbeite auf einer Kopie und speichere mit `--save` unter neuem Namen. Den Pfad zu Blender liest der Runner aus der Umgebungsvariable `BLENDER_EXE`.
+
+| Aufgabe | Werkzeug | Beispiel für die Angaben nach `--` |
+|---|---|---|
+| Prüfbilder aus mehreren Richtungen | `review_shots` | `--mode solid --out pruefung.png` |
+| Netz neu aufbauen, UVs gehen verloren | `auto_retopo` | `--objects Koerper --method quadriflow --tris 12000 --save neu.blend` |
+| UV-Inseln packen, Nähte vorher setzen | `uv_pack` | `--objects Koerper --method seams --res 2048 --margin-px 8 --save uv.blend` |
+| Gewichte binden | `bind_mesh` | `--armature Rig --meshes Koerper --method auto --limit 4 --save rig.blend` |
+| Skelett prüfen | `rig_check` | `--armature Rig --profile game` |
+| Extremposen für Zweibeiner anlegen | `stress_poses` | `--armature Rig --save posen.blend` |
+
+```sh
+python .local/blender-skills/skills/blender-core/scripts/run_in_blender.py --list
+python .local/blender-skills/skills/blender-core/scripts/run_in_blender.py --blend .local/figur.blend --tool rig_check -- --armature Rig --profile game
+```
+
+`stress_poses` legt die Aktion `QA_Stress` an und meldet unter `missing_roles`, welche Knochen es nicht gefunden hat. Für Vierbeiner und Flügel baue eigene Extremposen. Sieh sie danach mit `solid_views.py --action QA_Stress --frames 10,20,30,40,50` an. Für den Vergleich mit dem Blatt nimm `solid_views.py`, denn `review_shots` benennt links und rechts anders und kennt das Blatt nicht. Prüfe jedes Ergebnis selbst, bevor du es übernimmst.
+
+## Kandidaten im Vergleich
+
+Diese drei Projekte sind Empfehlungen. Sie wurden hier in keiner Produktion geprüft. Der Workflow installiert und startet sie nicht.
+
+- [openclare](https://github.com/marcgardent/openclare/tree/2da003f1c148adfd0f77f321cc8c344d0cf6a42a) baut aus Dreiecken saubere Vierecke, läuft auf der CPU und steht unter GPL-3.0. Version 1.0 ist eine Beta. Gib dieselbe Rohkopie mit derselben Zielanzahl auch an AutoRemesher. Vergleiche Umriss, Gelenkschleifen und offene Kanten, und behalte das bessere Netz. Aufruf mit `openclare remesh roh.obj quads.obj --quads 5000`.
+- [OpenVibeModel](https://github.com/Somiona/OpenVibeModel/tree/401b4e6e905898565145cc15b2992b39800ac273) sammelt Arbeitswissen zu Kopf, Augen, Körper und Flügeln. Die Texte sind chinesisch. Code und Anleitungen stehen unter MIT-Lizenz. Die Beispielfigur steht unter CC BY-NC-SA 4.0 und darf nicht kommerziell genutzt werden.
+- [mesh2motion-assets](https://github.com/Mesh2Motion/mesh2motion-assets/tree/5f5b23426cca0de00093cd6ac81797cf95644278) enthält fertige Skelette und Clips, unter anderem für Drache, Fuchs, Pferd und Vogel. Die Dateien stehen unter CC0. Ausnahmen sind der Ordner `3d-models/CC-SA` und das Motion-Capture-Add-on mit LGPL-3.0-Anteilen. Prüfe die Lizenz je Datei und die Gelenklage an deiner Figur.
 
 ## Weitere Projekte und Quellen
 

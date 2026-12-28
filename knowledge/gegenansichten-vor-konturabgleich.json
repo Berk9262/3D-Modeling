@@ -1,0 +1,12 @@
+{
+  "id": "gegenansichten-vor-konturabgleich",
+  "title": "Gegenansichten vor dem Abgleich einer festen 3D-Pose prüfen",
+  "stage": "referenz",
+  "versions": "Blender 5.3.1, orthografische Projektion, Maskenvergleich mit Python und NumPy",
+  "context": "Ein Modell soll in mehreren Ansichten einer Zeichnung möglichst genau entsprechen. Die Vorlage enthält je ein Paar aus Front und Rücken sowie linkem und rechtem Profil.",
+  "symptom": "Gegenansichten der Zeichnung weichen trotz Spiegelung voneinander ab. Eine Optimierung nur einer Ansicht verschlechtert die Gegenseite, etwa bei der Stellung der Füße.",
+  "fix": "Vor dem Modellieren die Masken der Vorlage überprüfen, eine Gegenansicht spiegeln, die Gesamthöhe einheitlich skalieren und die Masken horizontal ausrichten. Die Übereinstimmung der Vorlagen gesondert ausweisen. Bei abweichenden Posen vor einer Anpassung über das Rig fragen und die unveränderte Grundpose getrennt messen.",
+  "check": "Für zwei bereits registrierte Masken A und B und eine einzige gemeinsame Modellmaske M gilt wegen der Dreiecksungleichung für die Jaccard-Distanz, dass die kleinere der beiden IoUs mit M höchstens (1 + IoU(A,B)) / 2 beträgt. Rechnung mit Werten zwischen 0 und 1. Zusätzlich Hintergrundlöcher im Fell und echte Zwischenräume prüfen.",
+  "evidence": "Bei einer Gegenprobe ergab sich auf dem gemeinsamen Raster eine IoU der Vorlagen von 81,43 %. Die schlechtere Seite einer identischen Modellmaske erreicht dort höchstens 90,72 % IoU. Ein zweites Paar lag bei 83,61 % mit einer Obergrenze von 91,81 %. Obergrenzen aufgerundet.",
+  "limits": "Die Schranke gilt nur auf demselben Raster bei unveränderter Maske und festgelegter Registrierung. Sie gilt weder für die Kontur-F1 mit Toleranz noch für andere Posen, Kameraperspektiven oder die visuelle Qualität."
+}

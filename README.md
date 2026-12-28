@@ -88,11 +88,14 @@ Beim ersten Export meldet der Prüfer zwei kollabierte UV-Dreiecke und beendet s
 
 ## Mit Aufgabenverträgen arbeiten
 
-Jeder Fachagent bekommt einen abgegrenzten Auftrag. Ein Prüfagent analysiert das Ergebnis und kontrolliert die Verbesserung mit demselben Test. Vor großen Abweichungen entscheidet die Person. Die Agenten prüfen den Aufbau ohne Zwischenrender. Erst der vollständige, geprüfte Charakter wird gerendert.
+Jeder Fachagent bekommt einen abgegrenzten Auftrag. Ein Prüfagent analysiert das Ergebnis und kontrolliert die Verbesserung mit demselben Test. Vor großen Abweichungen entscheidet die Person. Nach jeder Baustufe vergleichen die Agenten graue Solid-Bilder mit dem Blatt und korrigieren die größte Abweichung. Erst wird die Form abgenommen, dann folgen UV, Material, Rig und Animation. Bilder mit Licht und fertigen Materialien entstehen erst am vollständigen, geprüften Charakter.
 
 ```sh
-python tools/contract.py init .local/luma.json Luma
+python tools/contract.py init .local/luma.json Luma --profile organic
+python tools/solid_views.py Luma.blend .local/r01/koerper.png --blender PFAD --sheet ansichten.png --config ansichten.json
 ```
+
+`organic` steht für Lebewesen, `rigid` für starre Teile und `mechanical` für bewegliche Technik. Der zweite Befehl legt jede Ansicht des Modells direkt an die passende Ansicht des Blatts, bei gleicher Figurenhöhe. Zeichnet das Blatt eine Ansicht kleiner als die übrigen, steht das dabei.
 
 Der [Aufgabenvertrag](docs/aufgabenvertrag.md) beschreibt Übergaben, Rückfragen und die Prüfung vor dem Renderstart. Das gilt auch für gefilterte Prompts. Die Zustimmung zum Teilen von Erfahrungen ist davon unabhängig.
 
@@ -110,3 +113,7 @@ Der [Aufgabenvertrag](docs/aufgabenvertrag.md) beschreibt Übergaben, Rückfrage
 Die Produktionsbeispiele zeigen, wie sich Profiltiefe, UVs und die Lesbarkeit von Effekten prüfen lassen. Frühere Ergebnisse gelten für die dort genannten Modelle und Programmversionen. Dokumentiere für jede neue GLB den eigenen Test in Godot 4 mit Versionsangabe und den noch offenen Punkten.
 
 Workflow, Skripte und Wissenskarten stehen unter der [MIT-Lizenz](LICENSE).
+
+## Pipeline 2.0 (CPU-first)
+
+Neue Profilaufträge verwenden die [lokale Werkzeugrunde](docs/werkzeugrunde.md) und die [technische Abnahme](docs/pipeline-v2.md). Der Lauf wählt die eingerichteten Werkzeuge anhand von Modelltyp und Eingaben. Dream Loop vergleicht sechs Konturen mit dem Ziel und der Vorversion. Der vollständige Ablauf bleibt ohne bezahlte API und ohne TRELLIS.2 im CPU-Pfad nutzbar. Die bisherigen Einzelbefehle und Altverträge bleiben verfügbar.

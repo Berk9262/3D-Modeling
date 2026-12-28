@@ -1,0 +1,12 @@
+{
+  "id": "glb-animationsstart-auf-null",
+  "title": "Bei Animationsschleifen den ersten Zeitstempel im GLB prüfen",
+  "stage": "rig",
+  "versions": "Blender 5.3.1 mit glTF-Export, 24 Bilder pro Sekunde, GLB 2.0",
+  "context": "Die erste Pose liegt in Blender auf Bild 1, ihre Wiederholung auf Bild 73. Ziel ist eine dreisekündige Schleife ab Sekunde null.",
+  "symptom": "Die Dauer stimmte. Im exportierten Clip begann jeder Kanal jedoch bei 0,041667 s und endete bei 3,041667 s. Eine Prüfung allein über die Differenz der Zeiten übersah den Versatz.",
+  "fix": "Beim Export mit bpy.ops.export_scene.gltf die Option export_anim_slide_to_zero=True setzen, wenn der Clip bei null beginnen soll. Den Wiederholungsschlüssel im Clip erhalten.",
+  "check": "Die kleinste und größte Eingabezeit jedes Animationssamplers im tatsächlichen GLB prüfen. Beide Grenzen einzeln gegen 0 s und 3 s testen. Den Clip anschließend rückimportieren und Anfangs- und Endpose am gebundenen Mesh vergleichen.",
+  "evidence": "Nach dem erneuten Export liefen alle 57 Kanäle von 0 bis 3 s. Bei 73 geprüften Zeitpunkten stimmten die Endposen überein.",
+  "limits": "Gilt für einen einzeln exportierten, bei null beginnenden Loop. Bei mehreren zeitlich versetzten Clips oder einem absichtlichen Vorlauf zuerst die gewünschte Zeitbasis klären. Der Test belegt kein Verhalten einer bestimmten Engine."
+}

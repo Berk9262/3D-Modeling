@@ -1,0 +1,12 @@
+{
+  "segmentation": {"method": "background"},
+  "three_quarter": "advisory",
+  "views": {
+    "front":               {"box": [0, 0, 512, 512],        "yaw": 0},
+    "back":                {"box": [0, 512, 512, 1024],     "yaw": 180},
+    "left":                {"box": [1024, 0, 1536, 512],    "yaw": 90},
+    "right":               {"box": [1024, 512, 1536, 1024], "yaw": -90},
+    "three_quarter_front": {"box": [512, 0, 1024, 512],     "yaw": 35},
+    "three_quarter_back":  {"box": [512, 512, 1024, 1024],  "yaw": 145}
+  }
+}

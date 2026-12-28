@@ -1,0 +1,12 @@
+{
+  "id": "farbgrenze-am-beweglichen-schweif",
+  "title": "Gezackte Farbgrenzen an einem beweglichen Schweif vermeiden",
+  "stage": "modell",
+  "versions": "Blender 5.3.1, Cycles und glTF 2.0",
+  "context": "Zwei verschiedenfarbige Abschnitte einer beweglichen Form sollen ohne sichtbare Naht ineinander übergehen. Die Spitze wird über eigene Knochen gesteuert.",
+  "symptom": "Im Profil verlief die Grenze zwischen Blau und Gelb unregelmäßig. Zwei separat geschlossene Teilstücke überlappten sich bei fast gleichem Radius und leicht unterschiedlichen Achsen.",
+  "fix": "Den Übergang mit gemeinsamen Querschnitten modellieren und die Materialgrenze auf einen geschlossenen Kantenring legen. Die Gewichte über mehrere benachbarte Ringe verteilen. Das Gelenk der Spitze darf unabhängig von der Farbgrenze liegen.",
+  "check": "Die beiden Varianten im Profil und in Dreiviertelansicht rendern. Im korrigierten Mesh kontrollieren, dass die an beide Materialien angrenzenden Kanten je Ast eine geschlossene Schleife bilden. Den exportierten Charakter erneut laden und den Übergang in Ruhe und bei Biegung ansehen.",
+  "evidence": "Bei zwei Schweifästen verschwanden die gezackten Farbgrenzen im Render. Je Ast teilen sich die Farbflächen einen Ring aus 18 Kanten.",
+  "limits": "Die Methode eignet sich für fest verbundene Farbabschnitte. Sie setzt eine gemeinsame Topologie voraus und lässt sich nicht unmittelbar auf abnehmbare Teile übertragen."
+}

@@ -16,6 +16,8 @@ import contract
 
 
 PLAN = (
+    (("referenz", "modell", "uv", "material", "rig", "godot", "vfx"), "Pipeline 2.0",
+     "Nutze workflow.py v2 plan --profile organic|rigid|mechanical; Details in docs/pipeline-v2.md. Experimentelle Adapter nur nach Freigabe und isoliert."),
     (("godot",), "Godot 4.4+ mit Jolt Physics",
      "Installiere für die Spieltests den Godot-Editor. Jolt ist eingebaut. "
      "Neue Projekte mit tools/jolt.py init Spiel anlegen. tools/godot_receipt.py DATEI.glb IMPORT.json "

@@ -1,0 +1,12 @@
+{
+  "id": "aktionswechsel-bodenkontakt-je-pfote",
+  "title": "Nach dem Wechsel der Blender-Aktion jede tragende Pfote einzeln prüfen",
+  "stage": "rig",
+  "versions": "Blender 5.3.1 mit Python und GLB 2.0",
+  "context": "Eine Standanimation und mehrere Einzelposen liegen auf demselben Rig. Zuerst werden die Posen nacheinander ausgewertet und danach die Standanimation.",
+  "symptom": "Nach dem Wechsel blieben Verschiebungen der letzten Pose erhalten. Die Standanimation setzte nur Drehungen. Außerdem übertrug sich die Brustbewegung auf die Vorderläufe. Der tiefste Punkt des gesamten Modells blieb trotzdem am Boden.",
+  "fix": "Vor dem Aktionswechsel die bisherigen Transformationswerte der Pose zurücksetzen. Für die Standanimation auch die Ortskanäle der Knochen explizit belegen. Wo eine Pfote stehen bleiben soll, den geerbten Anteil der Brustbewegung am Schulteransatz ausgleichen.",
+  "check": "Die Standanimation direkt nach dem Laden auswerten. Danach die abweichende Pose aktivieren und zum Stand zurückwechseln. Für jeden Zeitpunkt die Höhe und horizontale Bewegung aller vier Kontaktflächen gesondert vergleichen. Den Test am rückimportierten Export wiederholen und die Endpose mit dem ersten Bild abgleichen.",
+  "evidence": "Die Zahl der Kontaktpunkte über das gesamte Netz fiel vor der Korrektur von 564 auf 282, obwohl der globale Tiefpunkt unauffällig blieb. Nach der Korrektur blieben an allen 73 geprüften Zeitpunkten je 141 Kontaktpunkte pro Pfote im Bodenband von ±0,005 mm. Die größte Höhenabweichung beim Aktionswechsel lag unter 0,001 mm.",
+  "limits": "Die angegebenen Werte sind Messergebnisse eines Standclips. Bei Laufbewegungen nur die vorgesehenen Kontaktphasen testen. Die Toleranz an Maßstab, Exportgenauigkeit und Bodenform anpassen."
+}

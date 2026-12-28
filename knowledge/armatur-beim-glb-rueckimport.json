@@ -1,0 +1,12 @@
+{
+  "id": "armatur-beim-glb-rueckimport",
+  "title": "Beim GLB-Rückimport die Bindung an die Armatur prüfen",
+  "stage": "rig",
+  "versions": "Blender 5.3.1, glTF 2.0",
+  "context": "Ein Export mit genau einem gebundenen Mesh und einer Armatur wird in eine leere Blender-Szene importiert.",
+  "symptom": "Die Prüfung auf genau ein Objekt vom Typ MESH schlägt fehl. Die importierte Szene enthält zusätzlich eine ungebundene Icosphere.",
+  "fix": "Die Zahl der Meshknoten im GLB separat prüfen. In Blender nur die Meshes zählen, für die find_armature() die erwartete Armatur liefert. Zusätzliche Objekte separat protokollieren.",
+  "check": "GLB mit einer Figur in eine leere Szene laden, Objektnamen und Typen ausgeben und die gebundenen Meshes nach Armatur filtern. Danach Dreieckszahl, Skelett und fünf übereinstimmende Zeitpunkte vergleichen.",
+  "evidence": "Der GLB enthielt ein Mesh. Beim Rückimport waren zwei Meshobjekte vorhanden, genau eines war an die 37 Knochen der Figur gebunden. Es enthielt alle 42.204 Dreiecke.",
+  "limits": "Die Prüfung gilt für eine Figur mit einem gebundenen Mesh. Ungebundene Requisiten und bewusst getrennte Ausrüstung brauchen eigene Sollwerte. Die Herkunft der Icosphere wurde nicht separat untersucht."
+}

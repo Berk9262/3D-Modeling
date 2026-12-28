@@ -29,7 +29,7 @@ class PipelineTests(unittest.TestCase):
         self.output = self.root / "copy.obj"
 
     def test_plan_by_stage_without_addons(self):
-        self.assertEqual(len(pipeline.plan(None)), 7)
+        self.assertEqual(len(pipeline.plan(None)), 8)
         self.assertIn("godot_receipt.py", " ".join(pipeline.plan("godot")))
         self.assertIn("jolt.py check", " ".join(pipeline.plan("godot")))
         self.assertIn("Jolt Physics", contract.template("Test")["tasks"]["godot"]["acceptance"])

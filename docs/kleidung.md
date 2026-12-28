@@ -6,7 +6,7 @@
 
 Bei neuen und überarbeiteten Stoffteilen gehört der GarmentCode-Export zur Abnahme. Lege Vertrag und Schnittdateien pro Figur in einem privaten Ordner ab. Die Prüfung der Eingabe allein erzeugt keinen Schnittnachweis.
 
-1. Erzeuge den Auftrag mit `python tools/contract.py init .local/vertrag.json Figur`. Trage die Vorgaben ein und lasse den Modellauftrag offen.
+1. Erzeuge den Auftrag mit `python tools/contract.py init .local/vertrag.json Figur --profile organic`. Trage die Vorgaben ein und lasse den Modellauftrag offen.
 2. Folge den Schritten unten. Wähle als Exportziel einen neuen Dateinamen im Ordner des Vertrags oder einem Unterordner. Der Export registriert den relativen Pfad und SHA-256 automatisch unter `clothing.patterns`. Jede Ausgabe setzt `clothing.mesh` zurück.
 3. Ordne die erzeugten Bahnen den tatsächlichen Teilen im Modell zu. Trage unter `clothing.mesh` die Objektnamen, verwendeten Maße, Nahtprüfung und Grenzen der Prüfung ein. Entferne bei einem Ersatz den veralteten Eintrag aus `patterns`. Die ursprüngliche Datei bleibt erhalten.
 4. Bei `seal` und `check` werden die registrierten Dateien und ihre Prüfsummen erneut geprüft. Gib sie mit dem Vertrag in gleicher Ordnerstruktur weiter. Die Zuordnung zum Netz prüft die Modellleitung vor Ort.
@@ -54,7 +54,7 @@ Die Abhängigkeiten decken den Python-Import und die Schnittausgabe ab. CairoSVG
 
 ## 3. Schnitt für Blender ausgeben
 
-Verwende einen eigenen [Aufgabenvertrag](aufgabenvertrag.md) im Figurenordner. Bei einem neuen Auftrag zunächst `python tools/contract.py init .local/vertrag.json Figur` ausführen und `inputs`, `protected` und die Modellaufgabe ausfüllen. Für den Export muss `modell` offen oder in Nacharbeit sein. Ersetze die Beispielpfade durch deine privaten Pfade.
+Verwende einen eigenen [Aufgabenvertrag](aufgabenvertrag.md) im Figurenordner. Bei einem neuen Auftrag zunächst `python tools/contract.py init .local/vertrag.json Figur --profile organic` ausführen und `inputs`, `protected` und die Modellaufgabe ausfüllen. Für den Export muss `modell` offen oder in Nacharbeit sein. Ersetze die Beispielpfade durch deine privaten Pfade.
 
 ```sh
 python tools/workflow.py pipeline garment examples/mantel.json .local/Schnitt.json --contract .local/vertrag.json
