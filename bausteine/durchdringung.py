@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-RICHTUNG = Vector((.31, .52, .79)).normalized()
+RICHTUNGEN = [Vector(v).normalized() for v in ((.31, .52, .79), (-.83, .22, -.41), (.17, -.91, .33))]
 
 
 def _inseln(n, kanten):
@@ -62,14 +62,18 @@ def _drin(baum, p):
     ort, normale, _, abstand = baum.find_nearest(p)
     if ort is None or (p-ort).dot(normale) >= 0:
         return 0.0
-    treffer, start = 0, p  # Die nächste Fläche allein täuscht an Kanten. Ein Strahl zählt nach.
-    for _ in range(64):
-        ziel = baum.ray_cast(start, RICHTUNG)[0]
-        if ziel is None:
-            break
-        treffer += 1
-        start = ziel+RICHTUNG*1e-6
-    return abstand if treffer % 2 else 0.0
+    # Die nächste Fläche allein täuscht an Kanten. Drei Strahlen zählen nach, weil einer genau eine Kante treffen kann.
+    stimmen = 0
+    for r in RICHTUNGEN:
+        treffer, start = 0, p
+        for _ in range(64):
+            ziel = baum.ray_cast(start, r)[0]
+            if ziel is None:
+                break
+            treffer += 1
+            start = ziel+r*1e-6
+        stimmen += treffer % 2
+    return abstand if stimmen >= 2 else 0.0
 
 
 def _tiefen(objekt, stuecke, paare):

@@ -683,6 +683,20 @@ class Durchdringung(unittest.TestCase):
         self.assertGreater(min(f[0]["bilder"]), 10, "Vorher berühren sich die Würfel nicht")
         self.assertEqual(D.in_bewegung(self.r, self.o, ausser=[("arm", "arm"), ("hand", "arm.R")]), [])
 
+    def test_strahl_durch_eine_kante_taeuscht_nicht(self):
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        from bausteine import durchdringung as D
+        # Offene Schale: Von innen trifft der erste Strahl genau das Loch, die beiden anderen treffen Wände.
+        w = [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+        seiten = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        zu, offen = BVHTree.FromPolygons(w, seiten), BVHTree.FromPolygons(w, seiten[:5])
+        innen = Vector((0, -.2, -.5))
+        self.assertIsNone(offen.ray_cast(innen, D.RICHTUNGEN[0])[0])
+        self.assertAlmostEqual(D._drin(zu, innen), .5, places=5)
+        self.assertAlmostEqual(D._drin(offen, innen), .5, places=5)
+        self.assertEqual(D._drin(zu, Vector((0, 0, 1.2))), 0)
+
     def test_gelenk_in_ruhe_zaehlt_nicht(self):
         from bausteine import durchdringung as D
         self.clip(.6)  # Hand und Arm überlappen schon in Ruhe und bewegen sich zusammen.
