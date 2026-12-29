@@ -155,3 +155,7 @@ Beginnt ein Clip später als bei 0 s, steht die Figur bis dahin still. Bei Schle
 - Kein Befund ist keine Abnahme. Prüfe Aussehen, Nähte und Bewegung weiterhin am Zielsystem.
 
 Eine Figur mit etwa 42.000 Dreiecken, 60 Gelenken und drei Clips brauchte im Test fünf bis sieben Sekunden.
+
+## Animationsgate 2.1
+
+Siehe [Motion Brief und gemessene Bewegung](animations-biomechanics.md) für geplante Kontakte, Gelenkgrenzen, isolierte Godot-Playback-Messung und Vertragsbindung.

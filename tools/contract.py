@@ -37,7 +37,7 @@ TASKS = {
 ORDER = ("referenz", "modell", "gesicht", "uv", "material", "rig")
 
 
-def template(character, profile=None):
+def template(character, profile=None, motion_required=False):
     tasks = {}
     for key, (role, scope, output, criterion) in TASKS.items():
         tasks[key] = dict(agent=role, scope=scope, deliverable=output, acceptance=criterion,
@@ -47,6 +47,8 @@ def template(character, profile=None):
     if profile:
         doc["pipeline_v2"] = dict(profile=profile, evidence={}, tool_run={
             "report": "", "target": "", "silhouette_config": "", "exceptions": {}})
+    if motion_required:
+        doc["motion"] = dict(required=True, profiles={}, input="", report="")
     return doc
 
 
@@ -105,6 +107,23 @@ def validate(doc, before=None, path=None, measure=False):
     tasks = doc.get("tasks")
     require(isinstance(tasks, dict) and set(tasks) == set(TASKS), "Aufgabenliste unvollständig")
     require(before is None or before in TASKS, "Unbekannte Aufgabe")
+    if "motion" in doc and before in (None, "rig"):
+        motion = doc["motion"]
+        require(isinstance(motion, dict) and {"required", "profiles", "input", "report"} <= set(motion) <= {"required", "profiles", "input", "report", "runtime"}
+                and type(motion["required"]) is bool and isinstance(motion["profiles"], dict),
+                "Ungültiger Motion-Vertrag")
+        require(not motion["required"] or bool(motion["profiles"]), "Motion Brief vor Animation registrieren")
+        if path:
+            for name, sha in motion["profiles"].items():
+                input_path = path.parent / name
+                require(pattern_key(path, input_path) == name and name.endswith(".json"), "Motion Brief außerhalb des Vertrags")
+                from animation_profile import read as read_motion
+                _, actual = read_motion(input_path)
+                require(actual == sha, "Motion Brief verändert; erneut registrieren und prüfen")
+        if before is None and (motion["required"] or motion["profiles"]):
+            require(filled(motion["input"]) and filled(motion["report"]), "Motion-Nachweis fehlt")
+            require(tasks["rig"].get("state") == "accepted", "Motion-Rig muss abgenommen sein")
+
     changes = doc.get("changes")
     require(isinstance(changes, list), "Änderungsliste fehlt")
     for change in changes:
@@ -192,6 +211,115 @@ def register_pattern(path, doc, output, sha):
         temp.unlink(missing_ok=True)
 
 
+def save_motion(path, doc):
+    """Atomic replacement within the contract directory; never touch source asset."""
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        target = Path(tmp.name)
+    try:
+        target.write_text(json.dumps(doc, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+        os.replace(target, path)
+    finally:
+        target.unlink(missing_ok=True)
+
+
+def register_motion_plan(path, spec):
+    from animation_profile import read as read_motion
+    doc = read(path)
+    require(doc["tasks"]["rig"].get("state") in ("open","rework"), "Rig-Aufgabe für Motion Brief öffnen")
+    key = pattern_key(path, spec)
+    require(key.endswith(".json"), "Motion Brief muss JSON sein")
+    p, sha = read_motion(spec)
+    motion = doc.setdefault("motion", dict(required=True, profiles={}, input="", report=""))
+    for existing in motion["profiles"]:
+        if existing != key:
+            other,_ = read_motion(path.parent/existing)
+            require(other["clip_name"] != p["clip_name"], "Zwei Motion Briefs für denselben Clip")
+    motion["profiles"][key] = sha
+    motion["input"] = motion["report"] = ""
+    motion.pop("runtime", None)
+    save_motion(path, doc)
+
+
+def verify_motion(path, doc, source=None, final=False):
+    """Recompute the profile-driven and preexisting rig gate on exactly the named GLB."""
+    from animation_profile import read as read_motion
+    import glb_reader
+    import rig_quality
+    motion = doc["motion"]
+    glb_path, report_path = (path.parent / motion[key] for key in ("input","report"))
+    require(pattern_key(path, glb_path)==motion["input"] and pattern_key(path, report_path)==motion["report"],
+            "Motion-Nachweise innerhalb Vertragsordner erforderlich")
+    require(glb_path.suffix.lower()==".glb" and report_path.suffix.lower()==".json" and
+            glb_path.resolve()!=report_path.resolve() and (source is None or report_path.resolve()!=source.resolve()),
+            "Separate GLB und JSON erforderlich")
+    proof=read(report_path);sha=digest(glb_path)
+    require(proof.get("ok") is True and proof.get("sha256")==sha,"Motion-Prüfung fehlgeschlagen oder GLB geändert")
+    profiles={}
+    for name, expected in motion["profiles"].items():
+        spec_path=path.parent/name
+        require(pattern_key(path,spec_path)==name and name.endswith(".json"),"Motion Brief außerhalb des Vertrags")
+        actual, hash_value=read_motion(spec_path)
+        require(hash_value==expected,"Motion Brief verändert")
+        require(actual["clip_name"] not in profiles,"Motion Clip doppelt")
+        profiles[actual["clip_name"]]=(actual,hash_value)
+    rows=proof.get("motion_profiles",[])
+    require(len(rows)==len(profiles) and {r.get("clip"):r.get("profile_sha256") for r in rows}==
+            {name:v[1] for name,v in profiles.items()} and all(r.get("ok") is True for r in rows),
+            "Motion-Prüfbericht deckt nicht alle bestätigten Motion Briefs ab")
+    speeds={k:p["speed_m_s"] for k,(p,_) in profiles.items() if p["locomotion_type"] in ("walk","run","crawl")}
+    result, findings=rig_quality.inspect(glb_reader.read(glb_path),speeds=speeds,motion_profiles=profiles)
+    require(not any(f["level"]=="problem" for f in findings),"Motion-Wiederholungsprüfung fehlgeschlagen")
+    require({r["clip"]:r["clip_sha256"] for r in result["motion_profiles"]}==
+            {r["clip"]:r["clip_sha256"] for r in rows},"Motion-Clip-Nachweis verändert")
+    if "pipeline_v2" in doc and "godot" in doc["pipeline_v2"]["evidence"]:
+        require((path.parent/doc["pipeline_v2"]["evidence"]["godot"]["input"]).resolve()==glb_path.resolve(),
+                "Motion und Godot müssen dieselbe GLB prüfen")
+    receipt = dict(input=sha, report=digest(report_path), profiles=dict(motion["profiles"]))
+    runtime = motion.get("runtime", {})
+    require(isinstance(runtime, dict), "Ungültige Motion-Runtime-Nachweise")
+    if final and motion["required"] and doc.get("pipeline_v2", {}).get("profile") == "organic":
+        require(set(runtime)==set(profiles), "Godot-Motion-Nachweise für jeden Clip erforderlich")
+    if runtime:
+        import godot_motion_receipt
+        receipt["runtime"] = {}
+        for clip, name in runtime.items():
+            require(clip in profiles, "Unbekannter Runtime-Clip")
+            runtime_path=path.parent/name
+            require(pattern_key(path,runtime_path)==name and name.endswith(".json"), "Runtime-Nachweis außerhalb des Vertrags")
+            data=read(runtime_path)
+            spec, spec_sha=profiles[clip]
+            require(data.get("ok") is True and data.get("scope")=="isolated_godot_playback_flat_code_or_root"
+                    and data.get("sha256")==sha and data.get("profile_sha256")==spec_sha
+                    and all(godot_motion_receipt.checks(data,spec).values()),
+                    "Godot-Motion-Nachweis fehlgeschlagen oder veraltet")
+            receipt["runtime"][clip]=digest(runtime_path)
+    return receipt
+
+
+def register_motion_proof(path, glb, report):
+    doc=read(path)
+    require(doc["tasks"]["rig"].get("state") in ("open","rework"), "Rig-Aufgabe für Motion Nachweis öffnen")
+    require("motion" in doc and doc["motion"]["profiles"], "Motion Brief zuerst registrieren")
+    doc["motion"]["input"]=pattern_key(path,glb)
+    doc["motion"]["report"]=pattern_key(path,report)
+    doc["motion"].pop("runtime",None)
+    verify_motion(path,doc)
+    save_motion(path,doc)
+
+
+def register_motion_runtime(path, report):
+    doc=read(path)
+    require(doc["tasks"]["rig"].get("state") in ("open","rework"), "Rig-Aufgabe für Runtime-Nachweis öffnen")
+    require("motion" in doc and filled(doc["motion"]["report"]), "Motion-Nachweis zuerst registrieren")
+    key=pattern_key(path,report)
+    require(key.endswith(".json"), "Runtime-Nachweis muss JSON sein")
+    clip=read(report).get("clip")
+    require(filled(clip), "Runtime-Clip fehlt")
+    doc["motion"].setdefault("runtime",{})[clip]=key
+    verify_motion(path,doc)
+    save_motion(path,doc)
+
+
 def check(path, source, seal=False):
     """Bindet die Abnahme an genau diese Quelldatei und diesen Vertrag."""
     record = path.with_suffix(path.suffix + ".ready")
@@ -207,6 +335,8 @@ def check(path, source, seal=False):
             import garment
             garment.validate_pattern(read(output))
     proof = dict(contract=digest(path), source=digest(source))
+    if doc.get("motion",{}).get("profiles"):
+        proof["motion"] = verify_motion(path,doc,source,final=True)
     if "pipeline_v2" in doc:
         import pipeline_v2
         config = doc["pipeline_v2"]
@@ -251,14 +381,21 @@ def check(path, source, seal=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("init", "before", "seal", "check"):
+    for name in ("init", "before", "seal", "check", "motion-plan", "motion-proof", "motion-runtime"):
         cmd = sub.add_parser(name)
         cmd.add_argument("contract", type=Path)
         if name == "init":
             cmd.add_argument("character")
             cmd.add_argument("--profile", choices=("organic", "rigid", "mechanical"))
+            cmd.add_argument("--motion-required", action="store_true", help="Motion Brief für beauftragte Animation verpflichtend")
         elif name == "before":
             cmd.add_argument("task", choices=TASKS)
+        elif name == "motion-plan":
+            cmd.add_argument("spec", type=Path)
+        elif name == "motion-proof":
+            cmd.add_argument("glb", type=Path);cmd.add_argument("report", type=Path)
+        elif name == "motion-runtime":
+            cmd.add_argument("report", type=Path)
         else:
             cmd.add_argument("source", type=Path)
     args = parser.parse_args()
@@ -266,7 +403,7 @@ def main():
     if args.action == "init":
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("x", encoding="utf-8") as file:
-            json.dump(template(args.character, args.profile), file, indent=2, ensure_ascii=False)
+            json.dump(template(args.character, args.profile, args.motion_required), file, indent=2, ensure_ascii=False)
         print(path)
         if not args.profile:
             print("Hinweis: Vertrag ohne Prüfprofil angelegt. Konturmessung, Werkzeugrunde, Godot-Nachweis und "
@@ -275,13 +412,19 @@ def main():
                   "(rigid für starre, mechanical für bewegliche Technik)", file=sys.stderr)
     elif args.action == "before":
         doc = read(path)
-        validate(doc, before=args.task)
+        validate(doc, before=args.task, path=path)
         print("Auftrag geprüft:", args.task)
         earlier = ORDER[:ORDER.index(args.task)] if args.task in ORDER and "pipeline_v2" in doc else ()
         still_open = [key for key in earlier if doc["tasks"][key].get("state") not in ("accepted", "outside")]
         if still_open:
             print("Hinweis: Noch nicht abgenommen: " + ", ".join(still_open)
                   + ". Erst Form, dann UV, Material, Rig und Animation.", file=sys.stderr)
+    elif args.action == "motion-plan":
+        register_motion_plan(path,args.spec);print("Motion Brief registriert.")
+    elif args.action == "motion-proof":
+        register_motion_proof(path,args.glb,args.report);print("Motion Nachweis registriert.")
+    elif args.action == "motion-runtime":
+        register_motion_runtime(path,args.report);print("Godot-Motion-Nachweis registriert.")
     else:
         check(path, args.source, seal=args.action == "seal")
         print("Stand gebunden." if args.action == "seal" else "Abschlussrender für diese Quelle freigegeben.")

@@ -26,6 +26,8 @@ Bei jeder Figur gilt dieselbe Frage. Was soll auf dem Zielgerät aus der vorgese
 
 ## rig
 
+**Animationsgate 2.1:** [Explizite Motion Briefs, IK-Bake und Godot-Kontaktmessung](animations-biomechanics.md) bei neuen Animationsaufträgen verpflichtend. Messung und Sichtprüfung bleiben getrennt.
+
 **Bewegung und Gewicht.** Sieh Extremposen als graue Solid-Bilder an, bevor du Clips ausarbeitest. Prüfe bei einem Lauf den Übergang vom letzten zum ersten Bild und den Fußversatz in der Standphase mit vorgesehenem Vorschub. Vergleiche bei Angriffen Ausholen, Kontakt und Nachlauf. Miss Hand- und Waffenanker im Trefferbild. Kontrolliere die gleichen Zeitpunkte nach dem Import. Unterscheide gebackene IK von dynamischer Bodenanpassung. Prüfe Übergänge, falls ein Zustandsautomat beauftragt ist. Miss bei Kleidung Nahtabstand und Durchdringungen mit Beinen und Ausrüstung über die Clips. Dokumentiere auch den schlechtesten Frame.
 
 ## godot

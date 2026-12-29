@@ -1,0 +1,1204 @@
+{
+  "scope": "synthetic controlled A/B, not production-character evidence",
+  "blender": "4.3.2",
+  "godot": "4.8-stable (official)",
+  "baseline": {
+    "sha256": "983442f88263a9aa39e901146b2f2f936a9e39d84fa4190bf8d63de0b27bec39",
+    "ok": false,
+    "counts": {
+      "problem": 4,
+      "hinweis": 3,
+      "gut": 0,
+      "info": 1
+    },
+    "motion_profiles": [
+      {
+        "clip": "Walk",
+        "profile_sha256": "8408b9fe9366405a9d4a65ad470314b5c950ec33b18b26e307e0b5c3c7b808ea",
+        "profile": "fantasy_custom",
+        "duration_s": 1.0,
+        "samples": 89,
+        "movement_mode": "in_place",
+        "contacts": [
+          {
+            "role": "foot_l",
+            "start": 0,
+            "end": 0.6,
+            "drift_h": 0.054151,
+            "drift_mm": 89.210382,
+            "height_error_h": 0.002339,
+            "worst_s": 0.45,
+            "samples": 52
+          },
+          {
+            "role": "foot_r",
+            "start": 0,
+            "end": 0.1,
+            "drift_h": 0.047311,
+            "drift_mm": 77.942554,
+            "height_error_h": 0.00019,
+            "worst_s": 0.1,
+            "samples": 9
+          },
+          {
+            "role": "foot_r",
+            "start": 0.5,
+            "end": 1,
+            "drift_h": 0.054151,
+            "drift_mm": 89.210901,
+            "height_error_h": 0.002341,
+            "worst_s": 0.95,
+            "samples": 46
+          }
+        ],
+        "joints": [
+          {
+            "role": "pelvis",
+            "twist_min": -1.994366,
+            "twist_max": 1.994366,
+            "swing_max": 2e-06,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 12.508087,
+            "max_acceleration_deg_s2": 156.892108,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.5,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "chest",
+            "twist_min": -2.564186,
+            "twist_max": 2.564186,
+            "swing_max": 2e-06,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 16.081826,
+            "max_acceleration_deg_s2": 201.723391,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.483333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "head",
+            "twist_min": -0.569819,
+            "twist_max": 0.569819,
+            "swing_max": 2e-06,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 3.573739,
+            "max_acceleration_deg_s2": 44.826671,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.5,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "thigh_l",
+            "twist_min": -1.909739,
+            "twist_max": 1.942014,
+            "swing_max": 21.62191,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 263.351001,
+            "max_acceleration_deg_s2": 13883.125446,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.966667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "shin_l",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 42.967346,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 572.19576,
+            "max_acceleration_deg_s2": 19188.805171,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.966667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "foot_l",
+            "twist_min": -0.007649,
+            "twist_max": -0.0,
+            "swing_max": 25.053873,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 309.11602,
+            "max_acceleration_deg_s2": 8915.094451,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.966667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "upper_arm_l",
+            "twist_min": -2e-06,
+            "twist_max": 1e-06,
+            "swing_max": 13.675655,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 85.769744,
+            "max_acceleration_deg_s2": 1075.835218,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.483333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "forearm_l",
+            "twist_min": -0.0,
+            "twist_max": 2e-06,
+            "swing_max": 21.75224,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 46.588125,
+            "max_acceleration_deg_s2": 584.387105,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.6,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "hand_l",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 3.150816,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 19.761211,
+            "max_acceleration_deg_s2": 247.897248,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.133333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "thigh_r",
+            "twist_min": -1.942019,
+            "twist_max": 1.909733,
+            "swing_max": 21.621917,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 263.350715,
+            "max_acceleration_deg_s2": 13883.132645,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.466667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "shin_r",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 42.967352,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 572.195109,
+            "max_acceleration_deg_s2": 35465.410985,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.466667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "foot_r",
+            "twist_min": -1e-06,
+            "twist_max": 0.00765,
+            "swing_max": 25.053873,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 309.115744,
+            "max_acceleration_deg_s2": 22951.33633,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.466667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "upper_arm_r",
+            "twist_min": -1e-06,
+            "twist_max": 2e-06,
+            "swing_max": 13.675655,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 85.769725,
+            "max_acceleration_deg_s2": 1075.837142,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.483333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "forearm_r",
+            "twist_min": -2e-06,
+            "twist_max": 0.0,
+            "swing_max": 21.75224,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 46.588167,
+            "max_acceleration_deg_s2": 584.38782,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.1,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "hand_r",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 3.150816,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 19.761232,
+            "max_acceleration_deg_s2": 247.897212,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.633333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          }
+        ],
+        "phase_pairs": [],
+        "hand_anchors": [],
+        "intended_authoring": {
+          "biomechanics": "Synthetic articulated two-legged gait fixture; no human normative claim",
+          "stance_recovery": "ankle IK contact, two-bone pole, lifted swing with Hermite recovery",
+          "torso_head": "pelvis bob and rotation, chest counter-rotation, head correction",
+          "follow_through": "staggered shoulder, elbow, hand FK"
+        },
+        "references": [
+          "Synthetic analytical test; Kovar et al. Footskate Cleanup for Motion Capture Editing 2002"
+        ],
+        "exceptions": [],
+        "clip_sha256": "3405bb275a99c3b707b829b4de93534fab67cec2b41a18dccf642d2619340de8",
+        "root_travel_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "root_speed_m_s": 0.0,
+        "expected_speed_m_s": 0.4,
+        "ok": false,
+        "findings": [
+          {
+            "area": "animation",
+            "code": "motion_contact_drift",
+            "level": "problem",
+            "where": "Clip Walk / foot_l",
+            "text": "Geplanter Kontakt rutscht (H): 0.054151, erlaubt 0.01",
+            "action": "Motion Brief, Keyframes und Rig prüfen, anschließend erneut backen.",
+            "value": 0.054151,
+            "limit": 0.01,
+            "time_s": 0.45,
+            "frame": 14
+          },
+          {
+            "area": "animation",
+            "code": "motion_contact_drift",
+            "level": "problem",
+            "where": "Clip Walk / foot_r",
+            "text": "Geplanter Kontakt rutscht (H): 0.047311, erlaubt 0.01",
+            "action": "Motion Brief, Keyframes und Rig prüfen, anschließend erneut backen.",
+            "value": 0.047311,
+            "limit": 0.01,
+            "time_s": 0.1,
+            "frame": 3
+          },
+          {
+            "area": "animation",
+            "code": "motion_contact_drift",
+            "level": "problem",
+            "where": "Clip Walk / foot_r",
+            "text": "Geplanter Kontakt rutscht (H): 0.054151, erlaubt 0.01",
+            "action": "Motion Brief, Keyframes und Rig prüfen, anschließend erneut backen.",
+            "value": 0.054151,
+            "limit": 0.01,
+            "time_s": 0.95,
+            "frame": 28
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "area": "rig",
+        "code": "rig_outside",
+        "level": "hinweis",
+        "where": "pelvis, chest, head, upper_arm_l und 11 weitere",
+        "text": "15 Gelenke liegen außerhalb der Figur, bis 11,6 % der Höhe",
+        "action": "Gelenk in die Mitte des Körperteils an den Drehpunkt setzen und neu gewichten.",
+        "value": 0.116376
+      },
+      {
+        "area": "rig",
+        "code": "rig_floor",
+        "level": "hinweis",
+        "where": "Ruhelage",
+        "text": "Tiefster Punkt liegt bei 0,035 m statt auf dem Boden",
+        "action": "Ursprung zwischen die Füße auf Z = 0 legen und Transformation anwenden.",
+        "value": 0.035
+      },
+      {
+        "area": "rig",
+        "code": "rig_unused",
+        "level": "info",
+        "where": "root",
+        "text": "1 von 16 Gelenken ohne Punkte",
+        "action": ""
+      },
+      {
+        "area": "animation",
+        "code": "motion_contact_drift",
+        "level": "problem",
+        "where": "Clip Walk / foot_l",
+        "text": "Geplanter Kontakt rutscht (H): 0.054151, erlaubt 0.01",
+        "action": "Motion Brief, Keyframes und Rig prüfen, anschließend erneut backen.",
+        "value": 0.054151,
+        "limit": 0.01,
+        "time_s": 0.45,
+        "frame": 14
+      },
+      {
+        "area": "animation",
+        "code": "motion_contact_drift",
+        "level": "problem",
+        "where": "Clip Walk / foot_r",
+        "text": "Geplanter Kontakt rutscht (H): 0.047311, erlaubt 0.01",
+        "action": "Motion Brief, Keyframes und Rig prüfen, anschließend erneut backen.",
+        "value": 0.047311,
+        "limit": 0.01,
+        "time_s": 0.1,
+        "frame": 3
+      },
+      {
+        "area": "animation",
+        "code": "motion_contact_drift",
+        "level": "problem",
+        "where": "Clip Walk / foot_r",
+        "text": "Geplanter Kontakt rutscht (H): 0.054151, erlaubt 0.01",
+        "action": "Motion Brief, Keyframes und Rig prüfen, anschließend erneut backen.",
+        "value": 0.054151,
+        "limit": 0.01,
+        "time_s": 0.95,
+        "frame": 28
+      },
+      {
+        "area": "animation",
+        "code": "foot_slide",
+        "level": "problem",
+        "where": "Clip Walk",
+        "text": "foot_l rutscht 177,3 mm in einer Standphase bis 0,43 s (Bild 13 bei 30 fps), bei 0,40 m/s vorgegebenem Vorschub, die Füße passen zu 0,40 m/s",
+        "action": "Fuß in der Standphase gleichmäßig nach hinten führen und das Spieltempo auf den Vorschub abstimmen.",
+        "value": 0.107599
+      },
+      {
+        "area": "animation",
+        "code": "foot_float",
+        "level": "hinweis",
+        "where": "Clip Walk",
+        "text": "foot_r bleibt 35,0 mm über dem Boden",
+        "action": "Standphase dieses Fußes bis auf den Boden führen.",
+        "value": 0.021244
+      }
+    ]
+  },
+  "candidate": {
+    "sha256": "cd19306a7309671f8a6f21b4d205f4e4a0e673dc266aecae9c3eca14c338123c",
+    "ok": true,
+    "counts": {
+      "problem": 0,
+      "hinweis": 3,
+      "gut": 0,
+      "info": 1
+    },
+    "motion_profiles": [
+      {
+        "clip": "Walk",
+        "profile_sha256": "8408b9fe9366405a9d4a65ad470314b5c950ec33b18b26e307e0b5c3c7b808ea",
+        "profile": "fantasy_custom",
+        "duration_s": 1.0,
+        "samples": 89,
+        "movement_mode": "in_place",
+        "contacts": [
+          {
+            "role": "foot_l",
+            "start": 0,
+            "end": 0.6,
+            "drift_h": 0.00037,
+            "drift_mm": 0.609142,
+            "height_error_h": 0.002339,
+            "worst_s": 0.05,
+            "samples": 52
+          },
+          {
+            "role": "foot_r",
+            "start": 0,
+            "end": 0.1,
+            "drift_h": 2.9e-05,
+            "drift_mm": 0.047333,
+            "height_error_h": 0.000124,
+            "worst_s": 0.083333,
+            "samples": 9
+          },
+          {
+            "role": "foot_r",
+            "start": 0.5,
+            "end": 1,
+            "drift_h": 0.00037,
+            "drift_mm": 0.60926,
+            "height_error_h": 0.00234,
+            "worst_s": 0.55,
+            "samples": 46
+          }
+        ],
+        "joints": [
+          {
+            "role": "pelvis",
+            "twist_min": -1.994366,
+            "twist_max": 1.994366,
+            "swing_max": 2e-06,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 12.508087,
+            "max_acceleration_deg_s2": 156.892108,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.5,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "chest",
+            "twist_min": -2.564186,
+            "twist_max": 2.564186,
+            "swing_max": 2e-06,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 16.081826,
+            "max_acceleration_deg_s2": 201.723391,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.483333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "head",
+            "twist_min": -0.569819,
+            "twist_max": 0.569819,
+            "swing_max": 2e-06,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 3.573739,
+            "max_acceleration_deg_s2": 44.826671,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.5,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "thigh_l",
+            "twist_min": -1.909738,
+            "twist_max": 1.930266,
+            "swing_max": 21.62191,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 263.351001,
+            "max_acceleration_deg_s2": 9813.783662,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.966667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "shin_l",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 42.967367,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 572.195811,
+            "max_acceleration_deg_s2": 20311.119858,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.966667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "foot_l",
+            "twist_min": -0.007649,
+            "twist_max": -1e-06,
+            "swing_max": 25.053873,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 309.11602,
+            "max_acceleration_deg_s2": 10497.37436,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.966667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "upper_arm_l",
+            "twist_min": -2e-06,
+            "twist_max": 1e-06,
+            "swing_max": 13.675655,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 85.769744,
+            "max_acceleration_deg_s2": 1075.835218,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.483333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "forearm_l",
+            "twist_min": -0.0,
+            "twist_max": 2e-06,
+            "swing_max": 21.75224,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 46.588125,
+            "max_acceleration_deg_s2": 584.387105,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.6,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "hand_l",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 3.150816,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 19.761211,
+            "max_acceleration_deg_s2": 247.897248,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.133333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "thigh_r",
+            "twist_min": -1.930271,
+            "twist_max": 1.909733,
+            "swing_max": 21.621913,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 263.350715,
+            "max_acceleration_deg_s2": 9813.77401,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.466667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "shin_r",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 42.967362,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 572.195214,
+            "max_acceleration_deg_s2": 20311.108508,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.466667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "foot_r",
+            "twist_min": -1e-06,
+            "twist_max": 0.00765,
+            "swing_max": 25.053873,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 309.115744,
+            "max_acceleration_deg_s2": 11103.8043,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.466667,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "upper_arm_r",
+            "twist_min": -1e-06,
+            "twist_max": 2e-06,
+            "swing_max": 13.675655,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 85.769725,
+            "max_acceleration_deg_s2": 1075.837142,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.483333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "forearm_r",
+            "twist_min": -2e-06,
+            "twist_max": 0.0,
+            "swing_max": 21.75224,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 46.588167,
+            "max_acceleration_deg_s2": 584.38782,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.1,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          },
+          {
+            "role": "hand_r",
+            "twist_min": -0.0,
+            "twist_max": 0.0,
+            "swing_max": 3.150816,
+            "range_excess_deg": 0.0,
+            "max_velocity_deg_s": 19.761232,
+            "max_acceleration_deg_s2": 247.897212,
+            "worst_range_s": 0.0,
+            "worst_velocity_s": 0.633333,
+            "limits": {
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "twist_deg": [
+                -180,
+                180
+              ],
+              "swing_deg": 180,
+              "max_deg_s": 1600,
+              "max_deg_s2": 90000
+            }
+          }
+        ],
+        "phase_pairs": [],
+        "hand_anchors": [],
+        "intended_authoring": {
+          "biomechanics": "Synthetic articulated two-legged gait fixture; no human normative claim",
+          "stance_recovery": "ankle IK contact, two-bone pole, lifted swing with Hermite recovery",
+          "torso_head": "pelvis bob and rotation, chest counter-rotation, head correction",
+          "follow_through": "staggered shoulder, elbow, hand FK"
+        },
+        "references": [
+          "Synthetic analytical test; Kovar et al. Footskate Cleanup for Motion Capture Editing 2002"
+        ],
+        "exceptions": [],
+        "clip_sha256": "276271ebdea68f91bef48fcbd812edb8947ab8bd1306f4d52bbf012a2c1bfb73",
+        "root_travel_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "root_speed_m_s": 0.0,
+        "expected_speed_m_s": 0.4,
+        "ok": true,
+        "findings": []
+      }
+    ],
+    "findings": [
+      {
+        "area": "rig",
+        "code": "rig_outside",
+        "level": "hinweis",
+        "where": "pelvis, chest, head, upper_arm_l und 11 weitere",
+        "text": "15 Gelenke liegen außerhalb der Figur, bis 11,6 % der Höhe",
+        "action": "Gelenk in die Mitte des Körperteils an den Drehpunkt setzen und neu gewichten.",
+        "value": 0.116376
+      },
+      {
+        "area": "rig",
+        "code": "rig_floor",
+        "level": "hinweis",
+        "where": "Ruhelage",
+        "text": "Tiefster Punkt liegt bei 0,035 m statt auf dem Boden",
+        "action": "Ursprung zwischen die Füße auf Z = 0 legen und Transformation anwenden.",
+        "value": 0.035
+      },
+      {
+        "area": "rig",
+        "code": "rig_unused",
+        "level": "info",
+        "where": "root",
+        "text": "1 von 16 Gelenken ohne Punkte",
+        "action": ""
+      },
+      {
+        "area": "animation",
+        "code": "foot_float",
+        "level": "hinweis",
+        "where": "Clip Walk",
+        "text": "foot_r bleibt 35,0 mm über dem Boden",
+        "action": "Standphase dieses Fußes bis auf den Boden führen.",
+        "value": 0.021243
+      }
+    ]
+  },
+  "godot_import": {
+    "ok": true,
+    "sha256": "cd19306a7309671f8a6f21b4d205f4e4a0e673dc266aecae9c3eca14c338123c",
+    "engine": "4.8-stable (official)",
+    "physics": {
+      "configured": "Jolt Physics",
+      "effective": "Jolt Physics",
+      "engine": "4.8-stable (official)",
+      "space_class": "JoltPhysicsDirectSpaceState3D"
+    },
+    "triangles": 180,
+    "bone_count": 16,
+    "clips": [
+      {
+        "loop_mode": 0,
+        "name": "Walk",
+        "seconds": 1.0,
+        "skeleton_tracks": 18,
+        "tracks": 18
+      }
+    ],
+    "checks": {
+      "godot4": true,
+      "jolt": true,
+      "mesh": true,
+      "normals": true,
+      "uv": true,
+      "skeleton": true,
+      "weights": true,
+      "height": true,
+      "material": true,
+      "textures": true,
+      "animation": true
+    }
+  },
+  "godot_baseline": {
+    "scope": "isolated_godot_playback_flat_code_or_root",
+    "ok": false,
+    "clip": "Walk",
+    "contacts": [
+      {
+        "drift_h": 0.05415107077461448,
+        "end": 0.6,
+        "height_h": 0.002341674379108099,
+        "role": "foot_l",
+        "samples": 37,
+        "start": 0.0
+      },
+      {
+        "drift_h": 0.04731094975282452,
+        "end": 0.1,
+        "height_h": 0.00018917587117039494,
+        "role": "foot_r",
+        "samples": 7,
+        "start": 0.0
+      },
+      {
+        "drift_h": 0.05415106625212174,
+        "end": 1.0,
+        "height_h": 0.0015545073833530363,
+        "role": "foot_r",
+        "samples": 31,
+        "start": 0.5
+      }
+    ],
+    "duration_s": 1.0,
+    "engine": "4.8-stable (official)",
+    "loop_mode": 1,
+    "physics": {
+      "configured": "Jolt Physics",
+      "effective": "Jolt Physics",
+      "engine": "4.8-stable (official)",
+      "space_class": "JoltPhysicsDirectSpaceState3D"
+    },
+    "pose_changed": true,
+    "root_travel_m": 0.4000000059604645,
+    "sha256": "983442f88263a9aa39e901146b2f2f936a9e39d84fa4190bf8d63de0b27bec39",
+    "profile_sha256": "8408b9fe9366405a9d4a65ad470314b5c950ec33b18b26e307e0b5c3c7b808ea",
+    "checks": {
+      "godot4": true,
+      "jolt": true,
+      "clip": true,
+      "playback": true,
+      "loop": true,
+      "contacts": false,
+      "movement": true
+    }
+  },
+  "godot_candidate": {
+    "scope": "isolated_godot_playback_flat_code_or_root",
+    "ok": true,
+    "clip": "Walk",
+    "contacts": [
+      {
+        "drift_h": 0.0004904676584857691,
+        "end": 0.6,
+        "height_h": 0.0023416789016008355,
+        "role": "foot_l",
+        "samples": 37,
+        "start": 0.0
+      },
+      {
+        "drift_h": 2.858991829647016e-05,
+        "end": 0.1,
+        "height_h": 0.00012214800632180724,
+        "role": "foot_r",
+        "samples": 7,
+        "start": 0.0
+      },
+      {
+        "drift_h": 0.0004905710751751434,
+        "end": 1.0,
+        "height_h": 0.001554190808861477,
+        "role": "foot_r",
+        "samples": 31,
+        "start": 0.5
+      }
+    ],
+    "duration_s": 1.0,
+    "engine": "4.8-stable (official)",
+    "loop_mode": 1,
+    "physics": {
+      "configured": "Jolt Physics",
+      "effective": "Jolt Physics",
+      "engine": "4.8-stable (official)",
+      "space_class": "JoltPhysicsDirectSpaceState3D"
+    },
+    "pose_changed": true,
+    "root_travel_m": 0.4000000059604645,
+    "sha256": "cd19306a7309671f8a6f21b4d205f4e4a0e673dc266aecae9c3eca14c338123c",
+    "profile_sha256": "8408b9fe9366405a9d4a65ad470314b5c950ec33b18b26e307e0b5c3c7b808ea",
+    "checks": {
+      "godot4": true,
+      "jolt": true,
+      "clip": true,
+      "playback": true,
+      "loop": true,
+      "contacts": true,
+      "movement": true
+    }
+  }
+}

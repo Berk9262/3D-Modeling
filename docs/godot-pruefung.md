@@ -99,3 +99,7 @@ Teste die Figur selbst in der Spielszene. Das Beispiel aus Schritt 3 spielt nur 
 Hinterlege die getestete Godot-Version, die geprüfte GLB, beide JSON-Berichte, Szene, Bewegungstest und offene Abweichungen unter `godot` im [Aufgabenvertrag](aufgabenvertrag.md). Für einen gefilterten Prompt nutze `python tools/workflow.py prompt --stage godot`. Nach einer Korrektur wiederhole die betroffenen Prüfungen.
 
 Erst nach erfolgreichem Vertragscheck folgt die Sichtprüfung. Instanziiere die Figur in der Spielszene. Beobachte den ganzen Clip aus der vorgesehenen Kamera und bei einem Loop auch seinen Übergang. Prüfe Blickrichtung, Füße, bewegliche Anbauten, markante Materialmuster und die äußeren Konturen. Lege die Aufnahme getrennt vom technischen Bericht ab.
+
+## Animationsgate 2.1
+
+Siehe [Motion Brief und gemessene Bewegung](animations-biomechanics.md) für geplante Kontakte, Gelenkgrenzen, isolierte Godot-Playback-Messung und Vertragsbindung.

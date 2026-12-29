@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "anatomical_profile": "fantasy_custom",
+  "clip_name": "Walk",
+  "locomotion_type": "walk",
+  "loop": true,
+  "movement_mode": "in_place",
+  "fps": 30,
+  "duration_s": 1.0,
+  "speed_m_s": 0.4,
+  "ground_m": 0,
+  "bone_mapping": {
+    "root": "root",
+    "pelvis": "pelvis",
+    "chest": "chest",
+    "head": "head",
+    "thigh_l": "thigh_l",
+    "shin_l": "shin_l",
+    "foot_l": "foot_l",
+    "upper_arm_l": "upper_arm_l",
+    "forearm_l": "forearm_l",
+    "hand_l": "hand_l",
+    "thigh_r": "thigh_r",
+    "shin_r": "shin_r",
+    "foot_r": "foot_r",
+    "upper_arm_r": "upper_arm_r",
+    "forearm_r": "forearm_r",
+    "hand_r": "hand_r"
+  },
+  "contacts": [
+    {
+      "role": "foot_l",
+      "start": 0,
+      "end": 0.6,
+      "point": [
+        1.4901161193847656e-08,
+        -1.3113108821016795e-07,
+        -0.09999996423721313
+      ]
+    },
+    {
+      "role": "foot_r",
+      "start": 0,
+      "end": 0.1,
+      "point": [
+        1.4901161193847656e-08,
+        -1.3113108821016795e-07,
+        -0.09999996423721313
+      ]
+    },
+    {
+      "role": "foot_r",
+      "start": 0.5,
+      "end": 1,
+      "point": [
+        1.4901161193847656e-08,
+        -1.3113108821016795e-07,
+        -0.09999996423721313
+      ]
+    }
+  ],
+  "joint_limits": {
+    "pelvis": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "chest": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "head": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "thigh_l": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "shin_l": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "foot_l": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "upper_arm_l": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "forearm_l": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "hand_l": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "thigh_r": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "shin_r": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "foot_r": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "upper_arm_r": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "forearm_r": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    },
+    "hand_r": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_deg": [
+        -180,
+        180
+      ],
+      "swing_deg": 180,
+      "max_deg_s": 1600,
+      "max_deg_s2": 90000
+    }
+  },
+  "authoring": {
+    "biomechanics": "Synthetic articulated two-legged gait fixture; no human normative claim",
+    "stance_recovery": "ankle IK contact, two-bone pole, lifted swing with Hermite recovery",
+    "torso_head": "pelvis bob and rotation, chest counter-rotation, head correction",
+    "follow_through": "staggered shoulder, elbow, hand FK"
+  },
+  "references": [
+    "Synthetic analytical test; Kovar et al. Footskate Cleanup for Motion Capture Editing 2002"
+  ],
+  "limits": {
+    "contact_drift_h": 0.01,
+    "contact_height_h": 0.015,
+    "speed_relative": 0.05,
+    "rotation_loop_deg": 2.0
+  }
+}

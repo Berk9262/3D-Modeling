@@ -66,6 +66,7 @@ def inspect(path, args):
     import material_quality
     import rig_quality
     import uv_quality
+    import animation_profile
 
     modules = (uv_quality, material_quality, rig_quality)
     saved = [dict(m.LIMITS) for m in modules]
@@ -74,6 +75,30 @@ def inspect(path, args):
         palette = material_quality.check_palette(load(args.palette)) if args.palette else None
         glb = glb_reader.read(path)
         findings = []
+        motion_files = getattr(args, "motion_profile", None) or []
+        if motion_files and "rig" not in args.only:
+            raise ValueError("--motion-profile benötigt --only rig oder die Standardprüfung")
+        profiles = {}
+        speeds = read_speeds(args.speed)
+        loops = args.loop
+        for profile_file in motion_files:
+            profile, sha = animation_profile.read(profile_file)
+            name = profile["clip_name"]
+            if name in profiles:
+                raise ValueError(f"Motion-Brief doppelt: {name}")
+            if name in speeds and not math.isclose(speeds[name], profile["speed_m_s"]):
+                raise ValueError(f"--speed widerspricht Motion-Brief {name}")
+            if None in speeds and not math.isclose(speeds[None], profile["speed_m_s"]):
+                raise ValueError(f"--speed widerspricht Motion-Brief {name}")
+            if loops is not None and (name in loops) != profile["loop"]:
+                raise ValueError(f"--loop widerspricht Motion-Brief {name}")
+            if args.ground is not None and not math.isclose(args.ground, profile["ground_m"]):
+                raise ValueError(f"--ground widerspricht Motion-Brief {name}")
+            if args.feet and any(profile["bone_mapping"][c["role"]] not in args.feet for c in profile["contacts"]):
+                raise ValueError(f"--feet widerspricht Motion-Brief {name}")
+            profiles[name] = (profile, sha)
+            if profile["locomotion_type"] in ("walk", "run", "crawl"):
+                speeds[name] = profile["speed_m_s"]
         report["figure"] = dict(
             triangles=sum(len(p.tri) for p in glb.parts), parts=len(glb.parts), materials=len(glb.materials),
             joints=sum(map(len, glb.skin_slots)), clips=[c.name for c in glb.clips])
@@ -87,8 +112,10 @@ def inspect(path, args):
             findings += new
         if "rig" in args.only:
             report["rig"], new = rig_quality.inspect(
-                glb, feet=args.feet, speeds=read_speeds(args.speed), ground=args.ground, loops=args.loop)
+                glb, feet=args.feet, speeds=speeds, ground=args.ground, loops=loops, motion_profiles=profiles)
             findings += new
+            if profiles:
+                report["motion_profiles"] = report["rig"].pop("motion_profiles")
     finally:
         for module, limits in zip(modules, saved):
             module.LIMITS.update(limits)
@@ -170,6 +197,7 @@ def main(argv=None):
     cli.add_argument("--ground", type=float, help="Bodenhöhe in m, sonst tiefster Punkt der Ruhelage")
     cli.add_argument("--loop", nargs="+", metavar="CLIP", help="Clips mit Schleife, sonst Erkennung am Namen")
     cli.add_argument("--limits", type=Path, help='JSON mit eigenen Grenzwerten, zum Beispiel {"uv_coverage": [0.4, 0.2]}')
+    cli.add_argument("--motion-profile", type=Path, action="append", help="Validierter Motion Brief je Clip; wiederholbar")
     args = cli.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -187,7 +215,7 @@ def main(argv=None):
         if args.ground is not None and not math.isfinite(args.ground):
             raise ValueError("--ground braucht eine endliche Zahl.")
         targets = [p.resolve() for p in (args.report, args.uv_image) if p]
-        inputs = {p.resolve() for p in (args.glb, args.palette, args.limits) if p}
+        inputs = {p.resolve() for p in (args.glb, args.palette, args.limits, *(args.motion_profile or [])) if p}
         if inputs & set(targets) or len(set(targets)) != len(targets):
             raise ValueError("Bericht und UV-Bild brauchen eigene Dateinamen.")
         for target in targets:
@@ -197,7 +225,7 @@ def main(argv=None):
         if args.report:
             args.report.write_text(json.dumps(plain(report), ensure_ascii=False, indent=2, allow_nan=False)+"\n",
                                    encoding="utf-8")
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, TypeError, KeyError) as exc:
         print(f"Figurprüfung nicht abgeschlossen: {exc}", file=sys.stderr)
         return 2
     print(table(args.glb.name, report))

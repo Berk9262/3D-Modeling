@@ -59,6 +59,10 @@ python tools/jolt.py check .local/Spiel .local/jolt.json
 
 Bei bestehenden Projekten entfällt `init`. Führe `check` nur in vertrauenswürdigen Projekten aus. Der erste Bericht prüft den isolierten GLB-Import, der zweite die aktive Physik und einen Bodenkontakt im Zielprojekt. Prüfe Bewegung und Landung der Figur anschließend in der [Spielszene](docs/godot-pruefung.md).
 
+## Animationen mit Biomechanik und Kontaktprüfung
+
+[Animationsgate 2.1](docs/animations-biomechanics.md): Motion Brief pro Clip, IK/FK-Bake, Bewegungsmessung und isolierte Godot-Laufzeitprüfung. [A/B-Test mit Messbeleg](docs/animation-ab-test.md).
+
 ## Kleidung aus Schnittteilen
 
 Prüfe mit `python tools/workflow.py pipeline garment examples/mantel.json` vier asymmetrische Mantelbahnen und ihre Nahtpaare. Für eigene Kleidung kannst du die Punkte in Zentimetern anpassen und mit [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) als Schnittmuster ausgeben. Die [Anleitung für Kleidung](docs/kleidung.md) führt vom Einrichten des Submoduls bis zur Prüfung der animierten Nähte in Blender und Godot.

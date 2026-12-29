@@ -355,6 +355,7 @@ def ground_contact(body, tracks, times, speed, root, ground, tolerance):
 def check_clip(glb, body, clip, feet, idle, options):
     """Zeitbereich, Schleife, Verformung und Bodenkontakt eines Clips."""
     length = clip.end-clip.start
+    profile = options.get("motion_profile")
     row = dict(name=clip.name, seconds=length, start_s=clip.start, fps=clip.fps, channels=len(clip.channels))
     if length <= 0:
         row["poses"] = 1
@@ -393,6 +394,10 @@ def check_clip(glb, body, clip, feet, idle, options):
                loop=clip.name in options["loops"] if options["loops"] is not None else bool(LOOP.search(clip.name)),
                walk=bool(WALK.search(clip.name)), stand=bool(STAND.search(clip.name)),
                lagging=lagging(body, idle, world, states))
+    if profile:
+        row["loop"] = profile["loop"]
+        row["walk"] = profile["locomotion_type"] in ("walk", "run", "crawl")
+        row["stand"] = profile["locomotion_type"] == "idle"
     row["speed_given"] = options["speeds"].get(clip.name, options["speeds"].get(None) if row["walk"] else None)
     worst, motion, spikes = {}, 0.0, np.zeros(len(body.edges), bool)
     for k in np.unique(np.linspace(0, count-1, min(count, BODY_FRAMES)).round().astype(int)):
@@ -721,7 +726,7 @@ def judge_clip(glb, body, row, options):
     return found
 
 
-def inspect(glb, feet=None, speeds=None, ground=None, loops=None, tolerance=0.005):
+def inspect(glb, feet=None, speeds=None, ground=None, loops=None, tolerance=0.005, motion_profiles=None):
     body = Body(glb)
     rows, joints = check_weights(glb, body)
     animated = {node for clip in glb.clips for node, _ in clip.channels}
@@ -737,12 +742,30 @@ def inspect(glb, feet=None, speeds=None, ground=None, loops=None, tolerance=0.00
     unknown = [n for n in (*(loops or ()), *filter(None, speeds or ())) if n not in {c.name for c in glb.clips}]
     if unknown:
         raise ValueError(f"Clip nicht gefunden: {', '.join(unknown)}. Vorhanden: {', '.join(c.name for c in glb.clips)}")
+    motion_profiles = motion_profiles or {}
+    for name in motion_profiles:
+        if sum(c.name == name for c in glb.clips) != 1:
+            raise ValueError(f"Motion-Brief: Clip {name} fehlt oder ist mehrdeutig")
     options = dict(speeds=speeds or {}, ground=body.floor if ground is None else ground, loops=loops,
                    tolerance=tolerance)
     chosen, bare = find_feet(glb, body, feet, joints)
     stressed = stress(glb, body, joints)
     idle = idle_joints(glb, body, joints)
-    clips = [check_clip(glb, body, clip, chosen, idle, options) for clip in glb.clips]
+    clips, per_clip_options = [], []
+    for clip in glb.clips:
+        opts = options.copy()
+        clip_feet = chosen
+        if clip.name in motion_profiles:
+            profile,_ = motion_profiles[clip.name]
+            opts.update(motion_profile=profile, ground=profile["ground_m"])
+            mapped_feet = [name for role,name in profile["bone_mapping"].items() if role.startswith("foot")]
+            if mapped_feet and profile["anatomical_profile"] != "mechanical":
+                clip_feet, missing = find_feet(glb,body,mapped_feet,joints)
+                require_names = set(mapped_feet)
+                if missing or set(clip_feet) != require_names:
+                    raise ValueError(f"{clip.name}: gemappte Fußgelenke ohne Hautgewicht")
+        clips.append(check_clip(glb,body,clip,clip_feet,idle,opts))
+        per_clip_options.append(opts)
     lag = {}
     for row in clips:
         for item in row.get("lagging", ()):
@@ -760,8 +783,19 @@ def inspect(glb, feet=None, speeds=None, ground=None, loops=None, tolerance=0.00
     if body.posed > 0.01:
         findings.append(finding("rig", "rig_posed", "info", "Ruhelage",
                                 f"Gespeicherte Knotenpose weicht {de(100*body.posed)} % der Höhe von der Bindepose ab"))
-    for row in clips:
-        findings.extend(judge_clip(glb, body, row, options))
+    motion_reports = []
+    for clip, row, opts in zip(glb.clips, clips, per_clip_options):
+        if clip.name in motion_profiles:
+            import animation_profile
+            profile, sha = motion_profiles[clip.name]
+            row["loop"] = profile["loop"]
+            # Classification is explicit rather than inferred from the Action name.
+            row["walk"] = profile["locomotion_type"] in ("walk", "run", "crawl")
+            row["stand"] = profile["locomotion_type"] == "idle"
+            checked, extra = animation_profile.evaluate(glb, body, clip, profile, sha)
+            motion_reports.append(checked)
+            findings.extend(extra)
+        findings.extend(judge_clip(glb, body, row, opts))
     if None in options["speeds"] and not any(row.get("walk") for row in clips):
         findings.append(finding("animation", "speed_unused", "hinweis", "Clips",
                                 "--speed blieb ohne Wirkung, kein Clipname deutet auf einen Laufclip",
@@ -776,4 +810,5 @@ def inspect(glb, feet=None, speeds=None, ground=None, loops=None, tolerance=0.00
     for joint in joints:
         del joint["frame"], joint["slot"]
     return dict(height_m=body.height, floor_m=body.floor, ground_m=options["ground"], rest_offset=body.posed,
-                feet=sorted(chosen), skinned=rows, joints=joints, stress=stressed, clips=clips), findings
+                feet=sorted(chosen), skinned=rows, joints=joints, stress=stressed, clips=clips,
+                **({"motion_profiles": motion_reports} if motion_profiles else {})), findings
