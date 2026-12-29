@@ -57,6 +57,7 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.validate(p)
 
+    @unittest.skipIf(np is None, "NumPy test dependency unavailable")
     def test_quaternion_antipodes_are_same_and_angles_local(self):
         import animation_profile as a
         q=twist([15,20])
